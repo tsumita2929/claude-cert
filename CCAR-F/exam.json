@@ -8,9 +8,9 @@
   "scaleMin": 100,
   "scaleMax": 1000,
   "passRate": 0.72,
-  "format": "単一・複数",
-  "types": ["single", "multi"],
-  "weightNote": "配点は公式試験ガイド v1.1（2026年11月発効。配点は v1.0 と同じ）の比率です。",
+  "format": "単一",
+  "types": ["single"],
+  "weightNote": "配点は公式試験ガイド v1.2（2026年12月発効）の比率です。v1.2 で、出題形式は択一だけになりました。",
   "domains": [
     { "code": "D1", "name": "エージェントアーキテクチャとオーケストレーション", "en": "Agentic Architecture & Orchestration", "weight": 27 },
     { "code": "D2", "name": "ツール設計と MCP 統合", "en": "Tool Design & MCP Integration", "weight": 18 },

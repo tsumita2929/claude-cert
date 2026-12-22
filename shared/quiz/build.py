@@ -20,8 +20,9 @@ exam.json の項目:
   scenarioPick（任意）模擬試験で使うシナリオの数。指定すると、その数だけ無作為に選んで出題する
   scenarioNote（任意）シナリオの説明（ホームの「シナリオ別に練習する」に出す）
   domainLabel （任意）出題範囲の区分の呼び方。省略時は公式の日本語版ガイドと同じ「分野」
-  skills      （任意）試験ガイドがスキルごとの配点を示している場合の一覧。[{code: "2.3", name: 日本語名, en: 英語名, weight: 配点%}, ...]
-              code は「分野の番号.連番」。これがあると、全問に skill が必要になり、模擬試験はスキルの配点で抽出する
+  skills      （任意）試験ガイドのスキルの一覧。[{code: "2.3", name: 日本語名, en: 英語名, weight: 配点%}, ...]
+              code は「分野の番号.連番」。これがあると、全問に skill が必要になり、模擬試験はスキルの配点で抽出する。
+              試験ガイドがスキルごとの配点を示していないときは weight を書かない（分野の配点を、その分野のスキルに均等に割り振る）
   weightNote  （任意）配点の出どころの説明
   _artifact   （任意）問題集を公開している Artifact の URL。_ で始まる項目は覚え書きで、ページには埋め込まれない
 """
@@ -71,8 +72,16 @@ def load_exam(exam_dir):
     skills = exam.get("skills", [])
     if skills:
         for k in skills:
-            if not re.match(r"^\d\.\d+$", str(k.get("code", ""))) or f"D{str(k['code'])[0]}" not in codes or not all(x in k for x in ("name", "en", "weight")):
-                raise SystemExit(f"{path}: skills の各要素には code（例 \"2.3\"）・name・en・weight が必要です（{k.get('code')}）")
+            if not re.match(r"^\d\.\d+$", str(k.get("code", ""))) or f"D{str(k['code'])[0]}" not in codes or not all(x in k for x in ("name", "en")):
+                raise SystemExit(f"{path}: skills の各要素には code（例 \"2.3\"）・name・en が必要です（{k.get('code')}）")
+        if not any("weight" in k for k in skills):
+            # 試験ガイドにスキルごとの配点がない試験。分野の配点を、その分野のスキルに均等に割り振る
+            for d in exam["domains"]:
+                own = [k for k in skills if str(k["code"]).startswith(d["code"][1] + ".")]
+                for k in own:
+                    k["weight"] = d["weight"] / len(own)
+        elif not all("weight" in k for k in skills):
+            raise SystemExit(f"{path}: skills の weight は、全部に書くか、全部で省いてください")
         if len({k["code"] for k in skills}) != len(skills):
             raise SystemExit(f"{path}: skills の code が重複しています")
         for d in exam["domains"]:

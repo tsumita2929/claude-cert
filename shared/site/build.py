@@ -24,7 +24,7 @@ sys.dont_write_bytecode = True  # build.py を読み込むときに __pycache__ 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 TEMPLATE = HERE / "home.html"
-ORDER = ["CCAO-F", "CCDV-F", "CCAR-F", "CCAR-P"]  # 一覧に並べる順。ここにない試験は、そのあとにコード順で並ぶ
+ORDER = ["CCAO-F", "CCDV-F", "CCDV-P", "CCAR-F", "CCAR-P"]  # 一覧に並べる順。ここにない試験は、そのあとにコード順で並ぶ
 PLACEHOLDERS = ("__EXAMS__", "__EXAM_COUNT__", "__QUESTION_COUNT__", "__CODES__")
 
 ITEM = """      <li><a class="opt" href="{code}/">

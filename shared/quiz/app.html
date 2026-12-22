@@ -554,8 +554,8 @@ function examPick() {
     if (best) { chosen = best.ids; bank = best.pool; }
   }
   const total = Math.min(EXAM_COUNT, bank.length);
-  // 配点に沿って問題数を割り振る。まず分野ごとに割り振り、試験ガイドがスキルごとの配点も示している試験
-  // （exam.json の skills）では、分野の中でさらにスキルごとに割り振る。分野の比率を崩さないため、2段にしている
+  // 配点に沿って問題数を割り振る。まず分野ごとに割り振り、スキルの一覧がある試験
+  // （exam.json の skills）では、分野の中でさらにスキルごとに割り振る（配点がなければ均等。shared/quiz/build.py が補う）。分野の比率を崩さないため、2段にしている
   const domainOf = k => 'D' + String(k.code).split('.')[0];
   const bySkill = SKILLS.length > 0 && bank.every(q => q.skill);
   const perDomain = apportion(total, DOMAINS.map(d => ({ code: d.code, weight: d.weight, cap: bank.filter(q => q.domain === d.code).length })));
@@ -683,7 +683,7 @@ function viewHome() {
       <div class="panel">
         <div class="panel-head"><h2>模擬試験</h2><p>本番と同じ形式で、時間を計って通しで解きます。</p></div>
         <ul class="ticks">
-          <li>${EXAM.scenarioPick && SCENARIOS.length ? `${SCENARIOS.length}つのシナリオから${EXAM.scenarioPick}つを無作為に選び、` : ''}${SKILLS.length ? `${esc(DOMAIN_LABEL)}とスキル` : esc(DOMAIN_LABEL)}の配点に沿って${Math.min(EXAM_COUNT, total)}問を抽出します</li>
+          <li>${EXAM.scenarioPick && SCENARIOS.length ? `${SCENARIOS.length}つのシナリオから${EXAM.scenarioPick}つを無作為に選び、` : ''}${esc(DOMAIN_LABEL)}の配点に沿って${SKILLS.length ? '、スキルが偏らないように' : ''}${Math.min(EXAM_COUNT, total)}問を抽出します</li>
           <li>制限時間は${EXAM_MINUTES}分です。ページを閉じてもタイマーは進みます</li>
           <li>採点するまで正誤は表示されません</li>
           <li>見直し用のマークと問題一覧で、好きな問題に戻れます</li>

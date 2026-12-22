@@ -6,6 +6,21 @@
 
 ---
 
+## 追記（2026-12-22）: 12月の改訂の発効、CCAR-F の v1.2、CCDV-P の掲載
+
+- **問題集を新しいガイドに合わせて作り直した。** CCAO-F・CCDV-F・CCAR-P は 2026-12-07 発効の v1.1、CCAR-F は v1.2、CCDV-P は v1.0。講座・音声・スライド・動画は改訂前のまま。下の「追記（2026-11-18）」の「教材の方針」は、問題集についてはもう当てはまらない。
+- **CCAR-F のガイドが v1.2（2026年12月発効。PDF の作成日は 2026-12-10）になった。** 改訂履歴は「Updated Knowledge and Skills, In-scope Topics, and item format」。v1.1 と語単位で比べた差分は次のとおり。分野、配点、問題数（60）、シナリオ、サンプル問題は同じ。［公式: 試験ガイド PDF］
+  - 出題形式が「Scenario-based multiple-choice items」になり、複数選択（multiple-response）の記述が消えた。
+  - タスク 3.1 に、設定ファイルの permission rules と hooks を「強制される設定」として扱うこと、好み・禁止・毎回必ず実行する動作で CLAUDE.md・permission rules・hooks を選び分けることが加わった。
+  - タスク 3.6 に、`--max-turns` と `--max-budget-usd`、`--system-prompt` と `--append-system-prompt`、`REVIEW.md` が加わった。
+  - タスク 5.1 に、会話履歴と検索結果のスライディングウィンドウ、ツール定義が消費するコンテキストが加わった。
+  - 英語版 PDF: `https://cc.sj-cdn.net/instructor/34hhd92iyp94a0gtbr15cy5jk/public/1796944047/Claude+Certified+Architect+-+Foundations+Exam+Guide+(v1.2).pdf`（手元の保存先は `CCAR-F/reference/CCAR-F_exam_guide_v1.2-2026-12_en.{pdf,txt}`）。**日本語版の v1.2 は見つかっていない。**
+- **CCAO-F・CCDV-F・CCAR-P（12/7 発効）と CCDV-P の英語版 PDF は、手元の保存版と、公式の配布元にある版が、ファイルとして完全に一致した**（それより新しい版の情報は見つからなかった）。
+- **Pearson VUE の Anthropic ページ（2026-12-10 更新）は、CCDV-P を含む5資格を載せている。** ［公式］
+- **確認できなかったこと:** Partner Academy の認定ページ（`partner-certifications`）は、自動取得が 403 で拒まれて読めなかった。上の内容は PDF と Pearson のページによる。
+
+---
+
 ## 追記（2026-11-18）: 更新版ガイドの公開と、5つ目の資格
 
 2026-11-18 に、認定ページ（`partner-certifications`）にリンクされている試験ガイドの PDF をすべて取得して読み、保存してある v1.0 と語単位で比べた。以下はすべて ［公式: 各試験ガイド PDF］。このメモの本文（0章以降）は 2026-11-16 時点のままなので、食い違う箇所はこの追記を正とする。
@@ -47,10 +62,10 @@
 
 ### C. 5つ目の資格: Claude Certified Developer – Professional（CCDV-P）
 
-- 試験ガイド v1.0（2026年11月発効）の PDF（英語・日本語）が、認定ページの HTML からリンクされている。保存先は `shared/reference/CCDV-P_exam_guide_v1.0-2026-11_{en,ja}.{pdf,txt}`。
+- 試験ガイド v1.0（2026年11月発効）の PDF（英語・日本語）が、認定ページの HTML からリンクされている。保存先は `CCDV-P/reference/CCDV-P_exam_guide_v1.0-2026-11_{en,ja}.{pdf,txt}`。
 - 70問（採点対象 60 ＋ 採点対象外 10）、120分、720、$175、有効期間12か月。前提条件はなし（CCDV-F の取得を推奨）。
 - 8分野: 1 Advanced Agent Architecture and Orchestration 17%／2 Production Integration, Reliability, and Knowledge Grounding 20%／3 Observability and Production Monitoring 12%／4 Advanced Debugging and Incident Response 10%／5 Evaluation Engineering and Quality Assurance 12%／6 Cost and Latency Optimization at Scale 8%／7 Runtime Guardrails and Production Security 11%／8 Agent Fleet Operations for Software Delivery 10%。
-- 2026-11-18 の時点で、認定ページの一覧の表（料金・申し込み）と Pearson VUE のページには、まだ4資格しか載っていない。**受付の開始日は不明。** この資格の教材は作っていない。
+- 2026-11-18 の時点で、認定ページの一覧の表（料金・申し込み）と Pearson VUE のページには、まだ4資格しか載っていない。**受付の開始日は不明。**（その後の状況は、上の「追記（2026-12-22）」）
 
 ---
 
