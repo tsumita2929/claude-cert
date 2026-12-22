@@ -2,6 +2,7 @@
   "code": "CCAR-P",
   "name": "Claude Certified Architect – Professional",
   "storage": "ccarp2612",
+  "ink": ["#7a4597", "#cfa6e8"],
   "questions": 70,
   "minutes": 120,
   "passScore": 720,

@@ -10,7 +10,7 @@ function run(file) {
   const exam = JSON.parse(page.match(/const EXAM = (\{.*\});\n/)[1]);
   const ls = {}; const listeners = {}; const docListeners = {};
   let html = '';
-  const app = { set innerHTML(v) { html = v; }, get innerHTML() { return html; }, addEventListener(t, f) { listeners[t] = f; } };
+  const app = { set innerHTML(v) { html = v; }, get innerHTML() { return html; }, addEventListener(t, f) { listeners[t] = f; }, querySelectorAll: () => [] };
   const sandbox = {
     localStorage: { getItem: k => ls[k] ?? null, setItem: (k, v) => { ls[k] = String(v); }, removeItem: k => { delete ls[k]; } },
     document: { getElementById: id => (id === 'app' ? app : null), activeElement: null, addEventListener(t, f) { docListeners[t] = f; } },
@@ -38,6 +38,9 @@ function run(file) {
   hasNot('class="q-topic"', '練習で、回答の前に論点名が出ています'); has('class="q-dom"');
   key('1'); key('2'); key('Enter'); has('解説'); has('class="q-topic"');
   key('Enter'); has('問</small>2');
+  // 解答用紙には1問1行が並び、答えた問題には赤ペンが入る。飛ばした問題へも戻れる
+  if ((html.match(/id="nav-\d+"/g) || []).length !== session().ids.length) throw new Error('解答用紙の行数が出題数と合いません');
+  has('class="a-no">1<svg'); click('goto', { idx: '0' }); has('class="q-verdict"'); click('next'); has('問</small>2');
   click('finish'); has('練習の結果');
   click('review', { idx: '0' }); has('結果へ');
   click('back-result'); click('home'); has('結果を見る');
@@ -57,7 +60,7 @@ function run(file) {
   }
 
   // 模擬試験：出題数、ドメインの配分、採点まで
-  click('start-exam'); has('問題一覧');
+  click('start-exam'); has('試験を終了して採点する');
   // 模擬試験は本番に合わせ、採点まで論点名・分野・問題ID（分野が分かる）を出さない
   for (const c of ['q-topic', 'q-dom', 'q-id']) hasNot(`class="${c}"`, '模擬試験の途中で、手がかりになる表示が出ています');
   const s = session();
@@ -91,10 +94,14 @@ function run(file) {
   // 模擬試験の途中で練習を始めようとしても、黙って破棄されない
   click('home'); click('start-practice'); has('破棄しますか');
   if (session().mode !== 'exam') throw new Error('模擬試験の途中で練習を始めたら、試験が消えました');
-  click('discard-no'); click('resume'); has('問題一覧');
+  click('discard-no'); hasNot('破棄しますか', '「やめる」のあとも確認が残っています');
+  click('resume'); has('試験を終了して採点する');
   key('2'); key('ArrowRight'); click('flag'); click('goto', { idx: '5' });
-  click('finish'); has('採点すると回答は変更できません'); click('finish-yes'); has('模擬試験の結果');
+  click('finish'); has('採点すると回答は変更できません'); click('finish-no'); hasNot('採点すると回答は変更できません', '「試験を続ける」のあとも確認が残っています');
+  click('sheet'); has('id="m-0"'); click('modal-close'); hasNot('id="m-0"', '解答用紙を閉じても残っています');
+  click('finish'); click('finish-yes'); has('模擬試験の結果');
   click('review', { idx: '0' }); has('class="q-topic"'); has('class="q-dom"'); click('back-result');
+  click('review-id', { idx: '3' }); has('問</small>4'); click('review-next'); has('問</small>5'); click('back-result');
   click('retry-wrong'); has('回答する');
   click('home'); click('reset'); click('reset-yes');
   return { exam: exam.code, examQuestions: s.ids.length, dist, scenariosUsed };

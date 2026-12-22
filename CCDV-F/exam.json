@@ -2,6 +2,7 @@
   "code": "CCDV-F",
   "name": "Claude Certified Developer – Foundations",
   "storage": "ccdvf2612",
+  "ink": ["#17707f", "#68c0d2"],
   "questions": 70,
   "minutes": 120,
   "passScore": 720,

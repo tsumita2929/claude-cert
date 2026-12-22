@@ -2,6 +2,7 @@
   "code": "CCAR-F",
   "name": "Claude Certified Architect – Foundations",
   "storage": "ccarf",
+  "ink": ["#93540c", "#e8b066"],
   "questions": 60,
   "minutes": 120,
   "passScore": 720,

@@ -7,41 +7,50 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans+JP:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
 <style>
-/* Layout: 一枚の答案用紙。中央1カラムの問題冊子、選択肢はマークシートの楕円、採点は赤ペンの丸付け */
+/* 見た目の考え方：マークシートの試験。
+   - 主役は「解答用紙」。回答すると楕円が塗られ、採点すると赤ペンが入る。問題・結果・解説のどの画面でも横に置く
+     （狭い画面では、下のバーのボタンから開く）。ホームの設定と学習状況も、同じ楕円で見せる
+   - 刷り色（--print）は試験ごとに変える。実物のマークシートが科目ごとに色を変えるのと同じで、試験の取り違えを防ぐ
+   - 黒（--graphite）は鉛筆で塗ったところ、赤（--pen）は採点と注意だけに使う。等幅の書体はコードだけに使う */
 :root {
-  --bg: #eef1f4;
+  --ink-light: #17707f; --ink-dark: #68c0d2;   /* 刷り色の既定値。exam.json の ink で上書きする */
+  --print: var(--ink-light);
+  --desk: #eceef0;
   --sheet: #ffffff;
-  --ink: #18202b;
-  --muted: #586473;
-  --line: #d5dbe3;
-  --print: #1b6b83;        /* マークシートの印刷インク */
-  --print-soft: #e2eff3;
-  --graphite: #262b33;     /* 鉛筆で塗った楕円 */
+  --ink: #1d2126;
+  --muted: #565f69;
+  --line: #cdd2d7;
+  --graphite: #282b30;
   --graphite-ink: #ffffff;
-  --pen: #d03a3a;          /* 採点用の赤ペン */
-  --pen-soft: #fbeaea;
+  --pen: #bf2a2a;
+  --pen-soft: #fbeceb;
   --ok: #1d7650;
-  --ok-soft: #e5f2ea;
-  --code-bg: #f2f4f7;
+  --ok-soft: #e8f4ed;
+  --print-soft: color-mix(in srgb, var(--print) 10%, var(--sheet));
+  --code-bg: color-mix(in srgb, var(--print) 4%, var(--sheet));
   --font-display: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
   --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --radius: 10px;
+  --font-code: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --gutter: clamp(16px, 3vw, 28px);
+  color-scheme: light;
 }
+:root { --ink-light: #2b5fb0; --ink-dark: #8db4f2; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1318; --sheet: #171c23; --ink: #e6e9ee; --muted: #9aa4b2; --line: #2a323d;
-    --print: #6bbfd5; --print-soft: #15303a; --graphite: #e6e9ee; --graphite-ink: #0f1318;
-    --pen: #ff716b; --pen-soft: #3a1e21; --ok: #5cc898; --ok-soft: #13302a; --code-bg: #11161c;
+    --print: var(--ink-dark);
+    --desk: #101215; --sheet: #191c20; --ink: #e8eaed; --muted: #a0a8b1; --line: #30353b;
+    --graphite: #e8eaed; --graphite-ink: #14161a;
+    --pen: #ff7a72; --pen-soft: #3a2022; --ok: #62c998; --ok-soft: #16302a;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f1318; --sheet: #171c23; --ink: #e6e9ee; --muted: #9aa4b2; --line: #2a323d;
-  --print: #6bbfd5; --print-soft: #15303a; --graphite: #e6e9ee; --graphite-ink: #0f1318;
-  --pen: #ff716b; --pen-soft: #3a1e21; --ok: #5cc898; --ok-soft: #13302a; --code-bg: #11161c;
+  --print: var(--ink-dark);
+  --desk: #101215; --sheet: #191c20; --ink: #e8eaed; --muted: #a0a8b1; --line: #30353b;
+  --graphite: #e8eaed; --graphite-ink: #14161a;
+  --pen: #ff7a72; --pen-soft: #3a2022; --ok: #62c998; --ok-soft: #16302a;
   color-scheme: dark;
 }
 
@@ -49,336 +58,385 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.75;
-  font-feature-settings: "palt" 0;
+  margin: 0; background: var(--desk); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.75;
+  font-variant-numeric: tabular-nums; line-break: strict;
 }
 body::before {
   content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
-  z-index: 10; background: var(--bg);
+  z-index: 10; background: var(--desk);
 }
-h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
-p { margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 900; line-height: 1.35; text-wrap: balance; word-break: auto-phrase; margin: 0; }
+p, dl, dd { margin: 0; }
+small { font-size: inherit; }
 code {
-  font-family: var(--font-mono); font-size: .88em;
-  background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px;
+  font-family: var(--font-code); font-size: .88em; font-variant-numeric: normal;
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: 3px;
   padding: .05em .35em; overflow-wrap: anywhere;
 }
 button { font: inherit; color: inherit; }
+svg { display: block; }
 :focus-visible { outline: 2px solid var(--print); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
 
-.wrap {
-  max-width: 760px; margin: 0 auto;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 28px 72px;
-  display: flex; flex-direction: column; gap: 28px;
-}
-.wrap-wide { max-width: 920px; }
-
-/* ---------- 共通部品 ---------- */
+/* ---------- ボタン ---------- */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; padding: 8px 18px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 8px 20px; border-radius: 6px;
   border: 1px solid var(--line); background: var(--sheet); color: var(--ink);
-  font-weight: 700; font-size: 15px; cursor: pointer; white-space: nowrap;
+  font-weight: 700; font-size: 15px; line-height: 1.4; cursor: pointer; white-space: nowrap;
 }
-.btn:hover:not(:disabled) { border-color: var(--ink); }
-.btn:disabled { opacity: .4; cursor: not-allowed; }
-.btn-primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn:hover:not(:disabled) { border-color: var(--print); }
+.btn:disabled { color: var(--muted); background: transparent; border-style: dashed; cursor: not-allowed; }
+.btn-primary { background: var(--graphite); border-color: var(--graphite); color: var(--graphite-ink); }
 .btn-primary:hover:not(:disabled) { background: var(--print); border-color: var(--print); color: var(--sheet); }
-.btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
-.btn-ghost:hover:not(:disabled) { border-color: transparent; color: var(--ink); }
-.btn-small { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+.btn-small { min-height: 36px; padding: 4px 14px; font-size: 14px; }
 .btn-danger { background: var(--pen); border-color: var(--pen); color: var(--sheet); }
-.eyebrow {
-  font-family: var(--font-mono); font-size: 12px; font-weight: 500;
-  letter-spacing: .12em; text-transform: uppercase; color: var(--print);
+.btn-danger:hover:not(:disabled) { border-color: var(--ink); }
+.link {
+  display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 4px 0; border: none; background: none; white-space: nowrap;
+  color: var(--print); font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
 }
-.muted { color: var(--muted); }
-.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
+.link:disabled { color: var(--muted); font-weight: 400; cursor: not-allowed; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- マークシートの楕円 ---------- */
+.mark { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; font-size: 15px; line-height: 1.4; }
+.mark input {
+  appearance: none; -webkit-appearance: none; flex: none; margin: 0; width: 15px; height: 22px;
+  border: 1.5px solid var(--print); border-radius: 50%; background: transparent; cursor: pointer;
+  transition: background-color .12s;
+}
+.mark:hover input { background: var(--print-soft); }
+.mark input:checked { background: var(--graphite); border-color: var(--graphite); }
+.mark small { color: var(--muted); font-size: 14px; }
+
+/* 収録している問題を1問1つの楕円で並べたもの。白＝未回答、塗り＝正解、赤の斜線＝要復習 */
+.bank { display: flex; flex-wrap: wrap; gap: 5px 4px; }
+.bank i { width: 9px; height: 13px; border: 1px solid var(--print); border-radius: 50%; }
+.bank i.ok { background: var(--graphite); border-color: var(--graphite); }
+.bank i.ng { border-color: var(--pen); background: linear-gradient(to top left, transparent calc(50% - 1px), var(--pen) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
+.bank-key { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }
+.bank-key span { display: inline-flex; align-items: center; gap: 7px; }
 
 /* ---------- ホーム ---------- */
-.banner {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
-  padding: 12px 16px; border-radius: var(--radius);
-  background: var(--print-soft); border: 1px solid var(--print);
+.page {
+  max-width: 1080px; margin: 0 auto;
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+  padding-block: 20px 72px;
+  display: flex; flex-direction: column; gap: 28px;
 }
-.banner > span { min-width: 0; }
-.banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.title { display: grid; gap: 4px; padding-top: 4px; }
+.title .link { justify-self: start; margin-bottom: 8px; }
+.title h1 { font-size: clamp(34px, 6vw, 52px); line-height: 1.15; letter-spacing: .01em; }
+.title-name { font-weight: 700; color: var(--print); }
+.title-lead { color: var(--muted); max-width: 42em; }
 
-.hero { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
-.hero h1 { font-weight: 900; font-size: clamp(36px, 8vw, 56px); line-height: 1.1; letter-spacing: .01em; }
-.hero .lead { max-width: 40em; color: var(--muted); }
+.resume {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px;
+  padding: 14px 18px; background: var(--print-soft); border-left: 6px solid var(--print);
+}
+.resume b { font-weight: 700; }
+.resume small { display: block; font-size: 14px; color: var(--muted); }
+.resume-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 
-.spec {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0; border: 1.5px solid var(--print); border-radius: 8px; overflow: hidden;
-  background: var(--sheet);
-}
-.spec > div { padding: 12px 16px; border-left: 1px solid var(--print); min-width: 0; }
-.spec > div:first-child { border-left: none; }
-.spec dt { font-size: 12px; letter-spacing: .08em; color: var(--print); font-weight: 700; }
-.spec dd { margin: 2px 0 0; font-family: var(--font-display); font-weight: 700; font-size: 22px; line-height: 1.3; }
-.spec dd small { font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--muted); }
+/* 練習と模擬試験の申し込み欄。左に項目名、右に記入欄という、答案の表紙と同じ組み方 */
+.start { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; }
+.form { display: flex; flex-direction: column; background: var(--sheet); border: 1.5px solid var(--print); border-radius: 3px; min-width: 0; }
+.form-head { padding: 16px 20px 14px; }
+.form-head h2 { font-size: 24px; }
+.form-head p { font-size: 14px; color: var(--muted); }
+.form-rows { flex: 1; display: grid; grid-auto-rows: minmax(56px, auto); }
+.form-row { display: grid; grid-template-columns: 98px minmax(0, 1fr); border-top: 1px solid var(--print); }
+.form-label { display: flex; align-items: center; padding: 8px 10px 8px 20px; background: var(--print-soft); color: var(--print); font-size: 13px; font-weight: 700; line-height: 1.4; }
+.form-cell { padding: 8px 16px; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.marks { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.marks-2 { gap: 0 12px; max-width: 300px; }
+.marks-2 .mark { flex: 1 0 calc(50% - 12px); white-space: nowrap; }
+.form-value { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; line-height: 1.6; }
+.form-value dd { color: var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.4; min-width: 5.2em; }
+.form-value dd small { font-family: var(--font-body); font-size: 14px; font-weight: 400; color: var(--muted); }
+.form-value span { flex: 1 1 12em; font-size: 13px; }
+.form-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 20px; border-top: 1px solid var(--print); }
+.form-foot p { font-size: 14px; color: var(--muted); flex: 1 1 10em; }
+.form-foot b { color: var(--ink); }
+.pick summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; cursor: pointer; list-style: none; font-size: 15px; line-height: 1.5; }
+.pick summary::-webkit-details-marker { display: none; }
+.pick .when-open, .pick[open] .when-closed { display: none; }
+.pick[open] .when-open { display: inline; }
+.pick-list { display: grid; padding-bottom: 6px; }
+.pick-list .mark { min-height: 36px; }
 
-.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.panel {
-  background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0;
-}
-.panel h2 { font-size: 22px; font-weight: 900; }
-.panel-head { display: flex; flex-direction: column; gap: 4px; }
-.panel-head p { color: var(--muted); font-size: 14px; }
-.panel-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.panel-foot .count { font-size: 14px; color: var(--muted); }
-.panel-foot .count b { color: var(--ink); font-family: var(--font-mono); }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 20px; margin-bottom: 14px; }
+.sec-head h2 { font-size: 24px; }
+.sec-head .tally { color: var(--muted); font-size: 15px; }
+.sec-head .tally b { color: var(--ink); font-size: 18px; }
+.sec-note { font-size: 13px; color: var(--muted); max-width: 60em; margin-top: 12px; }
 
-.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.field-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
-.field-label button { border: none; background: none; padding: 0; color: var(--print); font-size: 12px; font-weight: 700; cursor: pointer; }
-.field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
-select {
-  font: inherit; font-size: 14px; width: 100%; min-height: 40px;
-  padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
-  background: var(--sheet); color: var(--ink);
+/* 分野・シナリオごとの1行。左端の黒い印は、マークシートの行を読み取るためのタイミングマーク */
+.rows { background: var(--sheet); border: 1px solid var(--line); border-radius: 3px; }
+.srow {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px) 92px auto;
+  align-items: center; gap: 8px 24px; padding: 14px 18px 14px 34px;
 }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 13px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--muted);
-}
-.chip-btn b { font-family: var(--font-mono); font-weight: 500; font-size: 12px; }
-.chip-btn[aria-pressed="true"] { background: var(--print-soft); border-color: var(--print); color: var(--ink); }
-.ticks { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-.ticks li { display: flex; gap: 10px; }
-.ticks li::before {
-  content: ""; flex: none; width: 12px; height: 16px; margin-top: 5px;
-  border: 1.5px solid var(--print); border-radius: 50%;
-}
+.srow + .srow { border-top: 1px solid var(--line); }
+.srow::before { content: ""; position: absolute; left: 0; top: 50%; width: 16px; height: 7px; margin-top: -4px; background: var(--ink); }
+.srow-name { min-width: 0; line-height: 1.5; }
+.srow-name b { font-weight: 700; word-break: auto-phrase; }
+.srow-name small { display: block; font-size: 13px; color: var(--muted); }
+.srow-name details { font-size: 13px; color: var(--muted); }
+.srow-name summary { cursor: pointer; width: fit-content; }
+.srow-rate { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.srow-rate b { display: block; font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--ink); }
+.code-no { color: var(--print); font-weight: 700; margin-right: 6px; }
 
-.section-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 4px; }
-.section-head h2 { font-size: 22px; font-weight: 900; }
-.section-head p { color: var(--muted); font-size: 14px; }
-.bp { display: flex; flex-direction: column; }
-.bp-row {
-  display: grid; grid-template-columns: 40px minmax(0, 1fr) 150px 110px auto;
-  align-items: center; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--line);
-}
-.bp-row:last-child { border-bottom: 1px solid var(--line); }
-.bp-code { font-family: var(--font-mono); font-weight: 500; color: var(--print); }
-.bp-name { min-width: 0; line-height: 1.45; }
-.bp-name b { display: block; font-weight: 700; }
-.bp-name small { color: var(--muted); font-size: 12px; }
-.meter { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
-.meter-track { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.meter-track span { display: block; height: 100%; background: var(--print); }
-.meter-track.acc span { background: var(--ink); }
-.meter .num { color: var(--ink); }
-
-.foot { display: flex; flex-direction: column; gap: 14px; font-size: 14px; color: var(--muted); }
-.foot-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-.foot-stats b { color: var(--ink); font-family: var(--font-mono); font-weight: 500; }
-.foot-stats .spacer { flex: 1; }
-.confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink); }
+.foot { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--muted); }
+.foot p { max-width: 60em; }
 
 /* ---------- 上部バー ---------- */
-.bar {
-  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
-  background: var(--bg); border-bottom: 1px solid var(--line);
-}
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--desk); }
 .bar-inner {
-  max-width: 760px; margin: 0 auto;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 8px;
-  display: flex; align-items: center; gap: 8px 12px;
+  max-width: 1104px; margin: 0 auto; min-height: 52px;
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+  display: flex; align-items: center; gap: 16px;
 }
-.bar-mid { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
-.bar-mode { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--print); }
-.bar-count { font-family: var(--font-mono); font-size: 14px; color: var(--muted); white-space: nowrap; }
-.bar-count b { color: var(--ink); font-size: 16px; }
-.bar-right { display: flex; align-items: center; gap: 6px; }
-.timer {
-  font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px;
-  padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap;
-}
-.timer.is-low { color: var(--pen); border-color: var(--pen); }
-.icon-btn {
-  width: 40px; height: 40px; border-radius: 8px; border: 1px solid transparent;
-  background: transparent; cursor: pointer; font-size: 20px; line-height: 1; color: var(--muted);
-}
-.icon-btn:hover { border-color: var(--line); }
-.icon-btn[aria-pressed="true"] { color: var(--pen); }
+.bar-inner .link { min-height: 44px; margin-left: -4px; white-space: nowrap; }
+.bar-mid { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; font-size: 14px; color: var(--muted); }
+.bar-mid b { color: var(--ink); font-size: 17px; font-weight: 700; }
+.timer { font-size: 15px; font-weight: 500; white-space: nowrap; }
+.timer.is-low { color: var(--pen); font-weight: 700; }
 .bar-progress { height: 3px; background: var(--line); }
 .bar-progress span { display: block; height: 100%; background: var(--print); transition: width .25s; }
 
-/* ---------- 問題 ---------- */
-.sheet {
-  background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 24px clamp(16px, 4vw, 32px) 28px;
-  display: flex; flex-direction: column; gap: 18px; min-width: 0;
+/* ---------- 問題と解答用紙の配置 ---------- */
+.desk {
+  max-width: 1104px; margin: 0 auto;
+  padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+  padding-top: 20px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 356px; gap: 28px; align-items: start;
 }
-.q-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--muted); }
-.q-num { font-family: var(--font-display); font-weight: 900; font-size: 24px; color: var(--ink); line-height: 1; }
-.q-num small { font-size: 14px; margin-right: 2px; }
-.q-dom { border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
-.q-dom b { font-family: var(--font-mono); font-weight: 500; color: var(--print); margin-right: 4px; }
-.q-id { font-family: var(--font-mono); font-size: 12px; margin-left: auto; }
-.q-text { font-size: 17px; line-height: 1.9; }
+.q-main { min-width: 0; display: flex; flex-direction: column; }
+.q-side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 75px); padding-bottom: 20px; }
+
+.paper { background: var(--sheet); border: 1px solid var(--line); border-radius: 3px; padding: 24px clamp(16px, 3.4vw, 32px) 30px; min-width: 0; }
+.q-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.q-no { position: relative; font-size: 28px; line-height: 1.2; white-space: nowrap; width: fit-content; }
+.q-no small { font-size: 17px; margin-right: 3px; }
+.q-id { font-size: 13px; color: var(--muted); line-height: 1.6; margin-top: 6px; }
+.q-id > span { margin-right: 10px; }
+.q-id .q-topic { color: var(--ink); }
+.q-verdict { font-family: var(--font-display); font-weight: 700; font-size: 15px; margin-top: 10px; }
+.q-verdict span { font-family: var(--font-body); font-weight: 400; color: var(--muted); margin-left: 8px; }
+.bm { min-height: 36px; font-weight: 500; color: var(--muted); }
+.bm[aria-pressed="true"] { color: var(--print); font-weight: 700; }
+.bm[aria-pressed="true"] .icon { fill: currentColor; }
+
+.scn { margin-bottom: 18px; padding: 8px 14px; background: var(--print-soft); font-size: 14px; line-height: 1.75; }
+.scn summary { cursor: pointer; font-weight: 700; color: var(--print); word-break: auto-phrase; }
+.scn p { padding: 2px 0 6px; }
+.q-text { font-size: 17px; line-height: 1.9; overflow-wrap: anywhere; }
 .code {
-  margin: 0; padding: 14px 16px; border-radius: 8px; background: var(--code-bg); border: 1px solid var(--line);
-  font-family: var(--font-mono); font-size: 13.5px; line-height: 1.65; overflow-x: auto; white-space: pre; tab-size: 2;
+  margin: 16px 0 0; padding: 14px 16px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 3px;
+  font-family: var(--font-code); font-size: 13.5px; line-height: 1.65; overflow-x: auto; white-space: pre; tab-size: 2;
 }
 .code code { background: none; border: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
-.q-instr { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: 14px; font-weight: 700; }
-.q-instr .num { font-weight: 500; color: var(--muted); }
+.q-instr { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin-top: 22px; font-size: 14px; color: var(--muted); }
 .hint { font-size: 14px; color: var(--pen); }
-.scn {
-  border-left: 3px solid var(--print); background: var(--print-soft); border-radius: 0 8px 8px 0;
-  padding: 10px 14px; font-size: 14px; line-height: 1.75;
-}
-.scn b { display: block; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--print); }
 
-.opts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.opts { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 72px); }
 .opt {
   display: flex; align-items: flex-start; gap: 16px; width: 100%; text-align: left;
-  padding: 12px 16px 12px 14px; border-radius: 8px; cursor: pointer;
+  padding: 12px 16px 12px 14px; border-radius: 6px; cursor: pointer;
   border: 1px solid var(--line); background: transparent; line-height: 1.7;
 }
 .opt:hover { border-color: var(--print); }
-.opt.is-chosen { border-color: var(--graphite); }
-.opt[aria-disabled="true"] { cursor: default; }
+.opt:hover .bubble { background: var(--print-soft); }
+.opt.is-chosen { border-color: var(--graphite); box-shadow: inset 0 0 0 1px var(--graphite); }
+.opt[aria-disabled="true"] { cursor: auto; box-shadow: none; user-select: text; -webkit-user-select: text; }
 .opt[aria-disabled="true"]:hover { border-color: var(--line); }
 .opt.is-right, .opt.is-right:hover { background: var(--ok-soft); border-color: var(--ok); }
 .opt.is-wrong, .opt.is-wrong:hover { background: var(--pen-soft); border-color: var(--pen); }
 .bubble {
   position: relative; flex: none; width: 24px; height: 34px; margin-top: -3px;
   display: grid; place-items: center; border-radius: 50%;
-  border: 1.5px solid var(--print); color: var(--print);
-  font-family: var(--font-mono); font-size: 13px; font-weight: 500;
+  border: 1.5px solid var(--print); color: var(--print); font-size: 14px; font-weight: 500; line-height: 1;
 }
-.opt.is-chosen .bubble { background: var(--graphite); border-color: var(--graphite); color: var(--graphite-ink); }
-.opt-body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.opt-note { font-size: 14px; color: var(--muted); line-height: 1.7; }
-.tag {
-  display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em;
-  padding: 0 8px; border-radius: 999px; margin-right: 6px; line-height: 1.8; vertical-align: 1px;
-}
-.tag-right { background: var(--ok); color: var(--sheet); }
-.tag-wrong { background: var(--pen); color: var(--sheet); }
+.opt[aria-disabled="true"]:hover .bubble { background: transparent; }
+.opt.is-chosen .bubble, .opt.is-chosen:hover .bubble { background: var(--graphite); border-color: var(--graphite); color: var(--graphite-ink); }
+.is-picking .bubble { animation: shade .18s ease-out; }
+@keyframes shade { from { background-color: transparent; color: var(--print); } }
+.opt-body { min-width: 0; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+.opt-note { font-size: 14px; color: var(--muted); }
+.is-right .opt-note, .is-wrong .opt-note { color: var(--ink); }
+.tag { font-size: 13px; font-weight: 700; margin-right: 10px; }
+.tag-right { color: var(--ok); }
+.tag-mine { color: var(--ink); }
+.is-wrong .tag-mine { color: var(--pen); }
 
-.pen {
-  position: absolute; left: 50%; top: 50%; width: 46px; height: 56px;
-  transform: translate(-50%, -50%) rotate(-10deg); overflow: visible; pointer-events: none;
-}
-.pen path, .vmark path {
-  fill: none; stroke: var(--pen); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
-  stroke-dasharray: 260; stroke-dashoffset: 0; animation: draw .6s ease-out both;
-}
-.pen-check { width: 40px; height: 44px; transform: translate(-30%, -60%) rotate(-4deg); }
-@keyframes draw { from { stroke-dashoffset: 260; } }
+.pen { position: absolute; overflow: visible; pointer-events: none; fill: none; stroke: var(--pen); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 260; }
+.draws .pen { animation: draw .55s ease-out both; }
+@keyframes draw { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
+.bubble .pen-circle { left: 50%; top: 50%; width: 46px; height: 56px; transform: translate(-50%, -50%) rotate(-10deg); }
+.bubble .pen-check { left: 50%; top: 50%; width: 40px; height: 44px; transform: translate(-30%, -60%) rotate(-4deg); }
+.q-no .pen-circle { left: -16px; top: -12px; width: calc(100% + 32px); height: calc(100% + 26px); transform: rotate(-3deg); }
+.q-no .pen-check { left: -10px; top: -10px; width: 58px; height: 52px; }
 
-.verdict { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 8px; }
-.verdict.ok { background: var(--ok-soft); }
-.verdict.ng { background: var(--pen-soft); }
-.vmark { width: 48px; height: 48px; flex: none; overflow: visible; }
-.verdict-title { font-family: var(--font-display); font-weight: 900; font-size: 24px; line-height: 1.2; }
-.verdict-sub { font-size: 14px; color: var(--muted); }
-.explain { display: flex; flex-direction: column; gap: 8px; padding-top: 18px; border-top: 1px dashed var(--line); }
-.explain h3 { font-size: 15px; font-weight: 900; color: var(--print); letter-spacing: .06em; }
-.explain p { line-height: 1.9; }
-.ref { font-size: 13px; color: var(--muted); }
+.explain { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.explain h2 { font-size: 18px; margin-bottom: 6px; }
+.explain p { line-height: 1.9; overflow-wrap: anywhere; }
+.explain .ref { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.7; }
 
-.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.actions .grow { flex: 1; }
-.keys { font-size: 12px; color: var(--muted); text-align: center; }
-.keys kbd {
-  font-family: var(--font-mono); font-size: 11px; padding: 0 5px; border-radius: 4px;
-  border: 1px solid var(--line); background: var(--sheet);
+/* 操作のバー。問題が長くても、回答・次へ・正誤がいつも見える */
+.dock {
+  position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line);
+  padding: 12px 0 calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--desk);
 }
+.dock .push { margin-left: auto; }
+.dock .btn[aria-pressed="true"] { color: var(--pen); border-color: var(--pen); }
+.dock .btn[aria-pressed="true"] .icon { fill: currentColor; }
+.dock-verdict { display: flex; align-items: center; gap: 12px; min-width: 0; line-height: 1.3; }
+.dock-verdict .vmark { width: 34px; height: 34px; flex: none; overflow: visible; }
+.vmark path { fill: none; stroke: var(--pen); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 260; }
+.draws .vmark path { animation: draw .55s ease-out both; }
+.dock-verdict b { font-family: var(--font-display); font-weight: 900; font-size: 20px; white-space: nowrap; }
+.dock-verdict span { display: block; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.dock-count { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.narrow-only { display: none; }
 
-.navbox { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
-.navbox summary { cursor: pointer; font-weight: 700; font-size: 14px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
-.navbox summary span { font-weight: 400; color: var(--muted); font-size: 13px; }
-.nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; margin-top: 12px; }
-.nav button {
-  position: relative; height: 36px; border-radius: 6px; border: 1px solid var(--line);
-  background: transparent; cursor: pointer; font-family: var(--font-mono); font-size: 13px;
+/* ---------- 解答用紙 ---------- */
+.answer { --rh: 24px; background: var(--sheet); border: 1.5px solid var(--print); border-radius: 3px; display: flex; flex-direction: column; max-height: calc(100vh - 95px); max-height: calc(100dvh - 95px); }
+.answer-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding: 10px 14px 8px 24px; border-bottom: 1px solid var(--print); }
+.answer-head h2 { font-size: 17px; }
+.answer-head p { font-size: 13px; color: var(--muted); }
+.answer-head p span { margin-left: 10px; white-space: nowrap; }
+.answer-scroll { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.answer-grid { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; padding: 0 12px 10px 18px; }
+.answer-grid::before {
+  content: ""; position: absolute; left: 0; top: 24px; width: 10px; height: calc(var(--rh) * var(--n));
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--rh) / 2 - 3px), var(--ink) calc(var(--rh) / 2 - 3px) calc(var(--rh) / 2 + 3px), transparent calc(var(--rh) / 2 + 3px) var(--rh));
 }
-.nav button.answered { background: var(--graphite); border-color: var(--graphite); color: var(--graphite-ink); }
-.nav button.current { outline: 2px solid var(--print); outline-offset: 1px; }
-.nav button.flagged::after {
-  content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: var(--pen);
+.a-row, .a-top { display: grid; grid-template-columns: 36px repeat(var(--k), minmax(0, 1fr)); align-items: center; justify-items: center; width: 100%; }
+.a-top { height: 24px; font-size: 11px; font-weight: 700; color: var(--print); }
+.a-row { position: relative; height: var(--rh); padding: 0; border: none; border-radius: 0; background: none; cursor: pointer; font-size: 13px; line-height: 1; }
+.a-row:nth-child(5n + 2) { border-top: 1px solid var(--line); }
+.a-row:hover:not(:disabled) { background: var(--print-soft); }
+.a-row:disabled { cursor: default; color: var(--muted); }
+.a-row.is-here { background: var(--print-soft); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--print); }
+.a-row:focus-visible { outline-offset: -2px; z-index: 1; }
+.a-row > i { width: 10px; height: 15px; border: 1px solid var(--print); border-radius: 50%; }
+.a-row > i.on { background: var(--graphite); border-color: var(--graphite); }
+.a-row > i.key { border-color: var(--pen); box-shadow: 0 0 0 1.5px var(--pen); }
+.a-no { position: relative; justify-self: end; min-width: 26px; padding-right: 6px; text-align: center; }
+.a-no .pen-circle { left: -1px; top: -5px; width: 23px; height: 23px; stroke-width: 6; }
+.a-no .pen-check { left: -10px; top: -1px; width: 12px; height: 13px; stroke-width: 10; }
+.a-row.is-flagged .a-no::after { content: ""; position: absolute; left: -11px; top: -6px; border: 5px solid transparent; border-left-color: var(--pen); border-top-color: var(--pen); }
+.answer-foot { padding: 12px 14px; border-top: 1px solid var(--print); }
+.answer-foot .btn { width: 100%; }
+.keys { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 13px; color: var(--muted); margin-top: 12px; line-height: 1.9; }
+.keys kbd { font-family: inherit; font-size: 12px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); }
+@media (hover: none) { .keys { display: none; } }
+
+/* ---------- 確認のダイアログ ---------- */
+.modal {
+  width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 24px; border: none; border-radius: 6px;
+  background: var(--sheet); color: var(--ink); overflow: auto;
 }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 12px; color: var(--muted); }
-.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); }
-.legend .l-ans { background: var(--graphite); border-color: var(--graphite); }
-.legend .l-flag { background: var(--pen); border-color: var(--pen); border-radius: 50%; }
-.finish-box {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--pen); background: var(--pen-soft);
-}
+.modal::backdrop { background: rgb(16 18 21 / .5); }
+.modal h2 { font-size: 20px; }
+.modal p { margin-top: 8px; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.modal-sheet { width: min(400px, 100vw); max-width: 100vw; padding: 0; margin: auto auto 0; border-radius: 6px 6px 0 0; overflow: hidden; }
+.modal-sheet .answer { --rh: 30px; border: none; max-height: calc(100dvh - 48px); }
+.modal-sheet .answer-foot { display: flex; gap: 10px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 
 /* ---------- 結果 ---------- */
-.score-head { display: flex; flex-direction: column; gap: 14px; }
-.score-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 24px; }
-.score { font-family: var(--font-display); font-weight: 900; font-size: clamp(56px, 14vw, 88px); line-height: .95; }
-.score small { font-size: .4em; margin-left: 4px; }
-.score-sub { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; font-size: 14px; color: var(--muted); }
-.score-sub b { color: var(--ink); font-family: var(--font-mono); font-weight: 500; }
-.gauge { position: relative; height: 10px; border-radius: 5px; background: var(--line); margin-top: 18px; }
-.gauge > span { display: block; height: 100%; border-radius: 5px; background: var(--ink); }
-.gauge .mark { position: absolute; top: -7px; bottom: -7px; width: 2px; background: var(--pen); }
-.gauge .mark::before {
-  content: attr(data-label); position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%);
-  font-size: 11px; color: var(--pen); white-space: nowrap; font-weight: 700;
-}
-.score-msg { font-weight: 700; }
-.score-note { font-size: 13px; color: var(--muted); }
-
-.dom-list { display: flex; flex-direction: column; gap: 10px; }
-.dom-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 72px; gap: 4px 14px; align-items: center; font-size: 14px; }
-.dom-row .meter-track { grid-column: 2 / 3; }
-.dom-row .num { text-align: right; }
-.res-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.result { display: flex; flex-direction: column; gap: 32px; padding-bottom: 64px; }
+.score-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; margin-top: 8px; }
+/* 答案の点数の書き方：赤ペンの数字に、二重の下線 */
+.score { position: relative; color: var(--pen); font-family: var(--font-display); font-weight: 900; font-size: clamp(64px, 12vw, 92px); line-height: 1; padding: 0 10px 20px 4px; }
+.score small { font-size: .42em; margin-left: 4px; }
+.score .pen { left: 0; bottom: 0; width: 100%; height: 18px; stroke-width: 3; }
+.score-facts { display: grid; gap: 2px; color: var(--muted); font-size: 15px; }
+.score-facts b { color: var(--ink); font-size: 18px; }
+.gauge { position: relative; height: 10px; background: var(--line); margin: 44px 0 12px; }
+.gauge > span { display: block; height: 100%; background: var(--graphite); }
+.gauge .line { position: absolute; top: -8px; bottom: -8px; width: 2px; background: var(--pen); }
+.gauge .line::before { content: attr(data-label); position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-size: 13px; line-height: 1.4; color: var(--pen); white-space: nowrap; font-weight: 700; }
+.score-msg { font-weight: 700; font-size: 17px; margin-top: 16px; }
+.score-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.score-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.result .srow { grid-template-columns: minmax(0, 1fr) minmax(0, 220px) 78px auto; gap: 8px 18px; }
+.res-list { list-style: none; margin: 0; padding: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 3px; }
+.res-list li + li { border-top: 1px solid var(--line); }
 .res-list button {
-  width: 100%; display: grid; grid-template-columns: 28px 52px 40px minmax(0, 1fr) auto;
-  align-items: center; gap: 10px; padding: 10px 4px; border: none; border-bottom: 1px solid var(--line);
-  background: transparent; text-align: left; cursor: pointer; font-size: 14px;
+  width: 100%; min-height: 48px; display: grid; grid-template-columns: 30px 54px minmax(0, 1fr) 20px; align-items: center; gap: 10px;
+  padding: 8px 14px; border: none; background: transparent; text-align: left; cursor: pointer; font-size: 15px; line-height: 1.5;
 }
-.res-list button:hover { background: var(--sheet); }
-.res-mark { font-size: 20px; line-height: 1; font-weight: 700; text-align: center; }
-.res-mark.ok { color: var(--pen); }
-.res-mark.ng { color: var(--muted); }
-.res-topic { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.res-go { color: var(--print); font-size: 13px; font-weight: 700; }
+.res-list button:hover { background: var(--print-soft); }
+.res-list .vmark { width: 24px; height: 24px; overflow: visible; }
+.res-topic small { color: var(--muted); font-size: 13px; margin-left: 10px; }
+.res-list .icon { color: var(--print); }
 
-@media (max-width: 680px) {
-  .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .spec > div:nth-child(3) { border-left: none; }
-  .spec > div:nth-child(n+3) { border-top: 1px solid var(--print); }
-  .modes { grid-template-columns: minmax(0, 1fr); }
-  .bp-row { grid-template-columns: 36px minmax(0, 1fr) auto; }
-  .bp-row .meter { grid-column: 2 / 3; }
-  .bp-row .bp-go { grid-column: 3; grid-row: 1; }
-  .res-list button { grid-template-columns: 24px 44px 34px minmax(0, 1fr); }
-  .res-go { display: none; }
-  .q-id { margin-left: 0; }
-  .keys { display: none; }
+/* ---------- 狭い画面 ---------- */
+@media (max-width: 1020px) {
+  .desk { grid-template-columns: minmax(0, 720px); justify-content: center; padding-top: 14px; }
+  .q-side { display: none; }
+  .narrow-only { display: inline-flex; }
+  .q-main { min-height: calc(100vh - 70px); min-height: calc(100dvh - 70px); }
+  .q-main.result { min-height: 0; }
+  .dock { margin-top: auto; padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .paper { margin-bottom: 14px; }
+}
+@media (max-width: 860px) {
+  .start { grid-template-columns: minmax(0, 1fr); }
+  .srow, .result .srow { grid-template-columns: minmax(0, 1fr) auto; padding-left: 28px; }
+  .srow .btn { grid-column: 2; grid-row: 1; }
+  .srow .bank, .srow-rate { grid-column: 1 / -1; }
+  .srow-rate br { display: none; }
+  .srow-rate b { display: inline; font-size: 16px; margin-right: 10px; }
+}
+@media (max-width: 560px) {
+  .page { gap: 24px; padding-top: 12px; }
+  .form-head { padding: 14px 16px 12px; }
+  .form-foot { padding: 12px 16px; }
+  .form-row { grid-template-columns: 84px minmax(0, 1fr); }
+  .form-label { padding: 8px 2px 8px 14px; }
+  .form-cell { padding: 6px 12px; }
+  .marks { gap: 0 16px; }
+  .marks-2 { gap: 0 10px; }
+  .mark { gap: 8px; }
+  .form-foot .btn { flex: 1 0 100%; }
+  .srow { padding: 12px 14px 14px 26px; gap: 8px 12px; }
+  .paper { margin-inline: calc(var(--gutter) * -1); border-inline: none; border-radius: 0; padding-top: 18px; }
+  .desk { padding-top: 0; }
+  .result { padding-top: 18px; }
+  .bar-inner { gap: 12px; }
+  .bm-text { display: none; }
+  .dock { margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); gap: 8px; }
+  .dock .btn { padding-inline: 11px; gap: 6px; }
+  .dock .btn-primary { padding-inline: 16px; }
+  .dock .icon-only { padding-inline: 11px; }
+  .dock .icon-only .t { display: none; }
+  .res-topic small { display: block; margin: 0; }
+}
+@media (max-width: 370px) {
+  .flag-text { display: none; }
+  .dock-verdict { gap: 8px; }
+  .dock-verdict .vmark { width: 26px; height: 26px; }
+}
+@media (max-width: 350px) {
+  .answer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pen path, .vmark path { animation: none; }
-  .bar-progress span { transition: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
 
-<div id="app"></div>
+<div id="app" lang="ja"></div>
 <noscript><p style="padding:24px">この問題集は JavaScript を使います。ブラウザの設定で JavaScript を有効にしてください。</p></noscript>
 
 <script>
@@ -399,17 +457,17 @@ const EXAM_COUNT = EXAM.questions;
 const EXAM_MINUTES = EXAM.minutes;
 const PASS_RATE = EXAM.passRate;
 const PASS_PCT = Math.round(PASS_RATE * 100);
-const MAX_WEIGHT = Math.max(...DOMAINS.map(d => d.weight));
 const LETTERS = 'ABCDE';
 const KEY = { stats: `${EXAM.storage}.stats.v1`, session: `${EXAM.storage}.session.v1`, prefs: `${EXAM.storage}.prefs.v1` };
 const DOMAIN_LABEL = EXAM.domainLabel || '分野'; // 公式の日本語版ガイドの呼び方は「分野」
 const WEIGHT_DP = DOMAINS.some(d => !Number.isInteger(d.weight)) ? 1 : 0;
 const fmtWeight = w => w.toFixed(WEIGHT_DP);
 
-const PEN_CIRCLE = '<svg class="pen" viewBox="0 0 60 70" aria-hidden="true"><path d="M34 5C16 3 5 19 6 37c1 17 12 29 27 28 15-1 23-16 22-32C54 16 45 6 27 9"/></svg>';
-const PEN_CHECK = '<svg class="pen pen-check" viewBox="0 0 60 64" aria-hidden="true"><path d="M6 30l16 24L56 6"/></svg>';
-const MARK_OK = '<svg class="vmark" viewBox="0 0 64 64" aria-hidden="true"><path d="M35 6C17 5 6 18 6 33s12 26 27 25c15-1 25-12 25-27C58 16 47 6 29 9"/></svg>';
-const MARK_NG = '<svg class="vmark" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 14L50 50M50 14L14 50"/></svg>';
+// 赤ペンの ○ と ✓。[viewBox, path]
+const PEN = {
+  circle: ['0 0 60 70', 'M34 5C16 3 5 19 6 37c1 17 12 29 27 28 15-1 23-16 22-32C54 16 45 6 27 9'],
+  check: ['0 0 60 64', 'M6 30l16 24L56 6'],
+};
 
 /* ---------- 保存（このブラウザだけ） ---------- */
 const store = {
@@ -425,7 +483,9 @@ let prefs = Object.assign(
 prefs.domains = (Array.isArray(prefs.domains) ? prefs.domains : []).filter(c => DOM[c]);
 let session = sanitizeSession(store.get(KEY.session, null));
 let view = 'home';
-let ui = { confirmReset: false, confirmFinish: false, confirmDiscard: false, hint: '', reviewIdx: 0 };
+// 画面だけの状態（保存しない）。modal＝開いているダイアログ、review＝解説で見ている問題の並びと位置、
+// picking・drawing＝直前の操作で塗った選択肢と採点（その1回の描画でだけ動かす）
+let ui = { hint: '', modal: null, review: { ids: [], pos: 0 }, resFilter: 'all', picking: null, drawing: false };
 let lastScrollKey = '';
 
 const saveStats = () => store.set(KEY.stats, stats);
@@ -488,6 +548,7 @@ function practicePool() {
 function practiceCount(pool) {
   return prefs.count === 'all' ? pool.length : Math.min(Number(prefs.count) || 20, pool.length);
 }
+function resetUi() { ui.hint = ''; ui.modal = null; ui.resFilter = 'all'; }
 function makeSession(mode, ids) {
   const now = Date.now();
   return {
@@ -504,7 +565,7 @@ function startPractice(ids) {
   }
   if (!ids.length) return;
   session = makeSession('practice', ids);
-  ui = { ...ui, hint: '', confirmFinish: false, confirmDiscard: false };
+  resetUi();
   view = 'quiz'; saveSession(); render();
 }
 // total 問を、重み（weight）の比で各単位に割り振る。cap は、その単位に収録されている問題数。
@@ -577,7 +638,7 @@ function examPick() {
 }
 function startExam() {
   session = makeSession('exam', examPick());
-  ui = { ...ui, hint: '', confirmFinish: false, confirmDiscard: false };
+  resetUi();
   view = 'quiz'; saveSession(); render();
 }
 function finishSession() {
@@ -586,7 +647,7 @@ function finishSession() {
   s.finished = true;
   s.endedAt = s.deadline ? Math.min(Date.now(), s.deadline) : Date.now();
   if (s.mode === 'exam') s.ids.forEach(id => record(id, isCorrect(BY_ID[id], s.answers[id])));
-  ui.confirmFinish = false;
+  resetUi();
   saveStats(); saveSession();
   view = 'result';
 }
@@ -594,187 +655,220 @@ function reviewList(s) {
   return s.mode === 'exam' ? s.ids : s.ids.filter(id => s.submitted[id]);
 }
 
+/* ---------- 部品 ---------- */
+const icon = (name, cls = '') => `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${{
+  back: 'M15 5l-7 7 7 7', fwd: 'M9 5l7 7-7 7', bookmark: 'M6 4h12v16l-6-4.5L6 20z',
+  flag: 'M6 21V4h12l-3 4.5L18 13H6', sheet: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h6',
+}[name]}"/></svg>`;
+const pen = (kind, cls = 'pen') => `<svg class="${cls} ${cls}-${kind}" viewBox="${PEN[kind][0]}" preserveAspectRatio="none" aria-hidden="true"><path d="${PEN[kind][1]}"/></svg>`;
+const vmark = ok => `<svg class="vmark" viewBox="0 0 64 64" aria-hidden="true"><path d="${ok
+  ? 'M35 6C17 5 6 18 6 33s12 26 27 25c15-1 25-12 25-27C58 16 47 6 29 9' : 'M8 34l16 20L58 8'}"/></svg>`;
+
+// 収録している問題を1問1つの楕円で並べる。rows は [{ state: '' | 'ok' | 'ng' }]
+const bank = states => `<div class="bank" aria-hidden="true">${states.map(x => (x ? `<i class="${x}"></i>` : '<i></i>')).join('')}</div>`;
+const BANK_KEY = `<div class="bank-key"><span><span class="bank"><i></i></span>未回答</span><span><span class="bank"><i class="ok"></i></span>正解</span><span><span class="bank"><i class="ng"></i></span>要復習</span></div>`;
+const stateOf = q => (st(q.id).a ? (st(q.id).last ? 'ok' : 'ng') : '');
+const letterOf = (id, orig) => LETTERS[session.order[id].indexOf(orig)];
+const answerLetters = id => BY_ID[id].answer.map(a => letterOf(id, a)).sort().join('・');
+
 /* ---------- 画面：ホーム ---------- */
+function studyRow(r) {
+  const states = r.qs.map(stateOf);
+  const tried = states.filter(Boolean).length;
+  const ok = states.filter(x => x === 'ok').length;
+  return `<div class="srow">
+    <div class="srow-name">${r.name}</div>
+    ${bank(states)}
+    <div class="srow-rate">${tried ? `<b>${Math.round(ok / tried * 100)}%</b>${tried} / ${r.qs.length}問` : `未回答 <br>${r.qs.length}問`}</div>
+    <button type="button" class="btn btn-small" ${r.attrs} ${r.qs.length ? '' : 'disabled'} aria-label="${esc(r.label)}を練習する">練習</button>
+  </div>`;
+}
+
 function viewHome() {
   const total = QUESTIONS.length;
   const tried = QUESTIONS.filter(q => st(q.id).a).length;
   const okLast = QUESTIONS.filter(q => st(q.id).a && st(q.id).last).length;
-  const wrong = QUESTIONS.filter(q => st(q.id).a && !st(q.id).last).length;
   const inDomains = QUESTIONS.filter(q => prefs.domains.includes(q.domain));
   const countOf = f => inDomains.filter(q => matchesFilter(q, f)).length;
   const pool = practicePool();
   const n = practiceCount(pool);
-  const allOn = prefs.domains.length === DOMAINS.length;
+  const picked = DOMAINS.filter(d => prefs.domains.includes(d.code));
+  const allOn = picked.length === DOMAINS.length;
+  const label = esc(DOMAIN_LABEL);
 
-  const chips = DOMAINS.map(d => {
-    const on = prefs.domains.includes(d.code);
-    return `<button type="button" class="chip-btn" id="chip-${d.code}" data-action="toggle-domain" data-domain="${d.code}" aria-pressed="${on}" title="${esc(d.en)}"><b>${d.code}</b>${esc(d.name)}</button>`;
-  }).join('');
+  const radio = (key, v, text) => `<label class="mark"><input type="radio" name="${key}" id="pref-${key}-${v}" data-pref="${key}" value="${v}"${String(prefs[key]) === v ? ' checked' : ''}><span>${text}</span></label>`;
+  const row = (key, name, marks, cls = '') => `<div class="form-row"><span class="form-label" id="lb-${key}">${name}</span>
+    <div class="form-cell"><div class="marks ${cls}" role="radiogroup" aria-labelledby="lb-${key}">${marks}</div></div></div>`;
+  const spec = (name, dd, note) => `<div class="form-row"><dt class="form-label">${name}</dt><div class="form-cell"><div class="form-value"><dd>${dd}</dd><span>${note}</span></div></div></div>`;
 
-  const opt = (v, label, cur) => `<option value="${v}"${String(cur) === v ? ' selected' : ''}>${label}</option>`;
+  const poolText = n ? `対象の<b>${pool.length}</b>問から<b>${n}</b>問を出題します。`
+    : !picked.length ? `${label}を1つ以上選んでください。`
+    : prefs.filter === 'wrong' ? '要復習の問題はありません。対象を変えてください。'
+    : prefs.filter === 'bookmark' ? 'ブックマークした問題はありません。対象を変えてください。'
+    : '未回答の問題はありません。対象を変えてください。';
 
-  const rows = DOMAINS.map(d => {
-    const qs = QUESTIONS.filter(q => q.domain === d.code);
-    const t = qs.filter(q => st(q.id).a).length;
-    const ok = qs.filter(q => st(q.id).a && st(q.id).last).length;
-    const acc = t ? Math.round(ok / t * 100) : null;
-    return `<div class="bp-row">
-      <span class="bp-code">${d.code}</span>
-      <span class="bp-name"><b>${esc(d.name)}</b><small>${esc(d.en)}・収録 ${qs.length}問</small></span>
-      <span class="meter"><span>配点 <span class="num">${fmtWeight(d.weight)}%</span></span><span class="meter-track"><span style="width:${(d.weight / MAX_WEIGHT * 100).toFixed(1)}%"></span></span></span>
-      <span class="meter"><span>正答 <span class="num">${t ? `${ok}/${t}` : '—'}</span></span><span class="meter-track acc"><span style="width:${acc || 0}%"></span></span></span>
-      <span class="bp-go"><button type="button" class="btn btn-small" id="dom-go-${d.code}" data-action="domain-practice" data-domain="${d.code}" ${qs.length ? '' : 'disabled'}>練習</button></span>
-    </div>`;
-  }).join('');
+  const domRows = DOMAINS.map(d => studyRow({
+    qs: QUESTIONS.filter(q => q.domain === d.code), label: d.name,
+    name: `<b><span class="code-no">${d.code}</span>${esc(d.name)}</b><small>配点 ${fmtWeight(d.weight)}%　${esc(d.en)}</small>`,
+    attrs: `id="dom-go-${d.code}" data-action="domain-practice" data-domain="${d.code}"`,
+  })).join('');
+  const scnRows = SCENARIOS.map(sc => studyRow({
+    qs: QUESTIONS.filter(q => q.scenario === sc.id), label: sc.name,
+    name: `<b><span class="code-no">${esc(sc.id)}</span>${esc(sc.name)}</b><details id="scn-about-${esc(sc.id)}"><summary>場面の説明</summary>${fmt(sc.summary)}</details>`,
+    attrs: `id="scn-go-${esc(sc.id)}" data-action="scenario-practice" data-scenario="${esc(sc.id)}"`,
+  })).join('');
 
-  const scnRows = SCENARIOS.map(sc => {
-    const qs = QUESTIONS.filter(q => q.scenario === sc.id);
-    const t = qs.filter(q => st(q.id).a).length;
-    const ok = qs.filter(q => st(q.id).a && st(q.id).last).length;
-    return `<div class="bp-row">
-      <span class="bp-code">${esc(sc.id)}</span>
-      <span class="bp-name"><b>${esc(sc.name)}</b><small>${fmt(sc.summary)}</small></span>
-      <span class="meter"><span>収録 <span class="num">${qs.length}問</span></span></span>
-      <span class="meter"><span>正答 <span class="num">${t ? `${ok}/${t}` : '—'}</span></span><span class="meter-track acc"><span style="width:${t ? Math.round(ok / t * 100) : 0}%"></span></span></span>
-      <span class="bp-go"><button type="button" class="btn btn-small" id="scn-go-${esc(sc.id)}" data-action="scenario-practice" data-scenario="${esc(sc.id)}" ${qs.length ? '' : 'disabled'}>練習</button></span>
-    </div>`;
-  }).join('');
-
-  return `<div class="wrap wrap-wide">
-    ${resumeBanner()}
-    <header class="hero">
-      <p class="eyebrow">${esc(EXAM.name)}</p>
-      <h1>${esc(EXAM.code)} 問題集</h1>
-      <p class="lead">試験ガイドの配点に合わせて作った全${total}問の練習問題です。練習モードでは1問ごとに正解と解説を確認できます。模擬試験では本番と同じ${EXAM_COUNT}問・${EXAM_MINUTES}分を通して解けます。</p>
+  return `<div class="page">
+    <header class="title">
+      ${EXAM.siteHome ? `<a class="link" href="${esc(EXAM.siteHome)}">${icon('back')}試験の一覧</a>` : ''}
+      <h1 id="view-title" tabindex="-1">${esc(EXAM.code)} 問題集</h1>
+      <p class="title-name">${esc(EXAM.name)}</p>
+      <p class="title-lead">試験ガイドの配点に合わせて作った、全${total}問の非公式の練習問題です。</p>
     </header>
+    ${resumeBanner()}
 
-    <dl class="spec">
-      <div><dt>問題数</dt><dd>${EXAM_COUNT}<small> 問</small></dd></div>
-      <div><dt>試験時間</dt><dd>${EXAM_MINUTES}<small> 分</small></dd></div>
-      <div><dt>合格ライン</dt><dd>${EXAM.passScore}<small> / ${EXAM.scaleMax}</small></dd></div>
-      <div><dt>出題形式</dt><dd>選択式<small> ${esc(EXAM.format)}</small></dd></div>
-    </dl>
+    <div class="start">
+      <section class="form" aria-labelledby="h-practice">
+        <div class="form-head"><h2 id="h-practice">練習</h2><p>1問ずつ解いて、その場で正解と解説を確かめます。</p></div>
+        <div class="form-rows">
+          ${row('filter', '対象', radio('filter', 'all', `すべて <small>${countOf('all')}</small>`) + radio('filter', 'new', `未回答 <small>${countOf('new')}</small>`)
+            + radio('filter', 'wrong', `要復習 <small>${countOf('wrong')}</small>`) + radio('filter', 'bookmark', `ブックマーク <small>${countOf('bookmark')}</small>`), 'marks-2')}
+          ${row('count', '出題数', radio('count', '10', '10') + radio('count', '20', '20') + radio('count', '50', '50') + radio('count', 'all', 'すべて'))}
+          ${row('order', '順番', radio('order', 'random', 'ランダム') + radio('order', 'seq', '番号順'))}
+          <div class="form-row"><span class="form-label">${label}</span><div class="form-cell">
+            <details class="pick" id="dom-pick"><summary><span>${allOn ? `すべての${label}` : picked.length ? picked.map(d => d.code).join('、') : '選んでいません'}</span><span class="link"><span class="when-closed">絞り込む</span><span class="when-open">閉じる</span></span></summary>
+              <div class="pick-list">
+                ${DOMAINS.map(d => `<label class="mark"><input type="checkbox" id="chip-${d.code}" data-action="toggle-domain" data-domain="${d.code}"${prefs.domains.includes(d.code) ? ' checked' : ''}><span><span class="code-no">${d.code}</span>${esc(d.name)}</span></label>`).join('')}
+                <div><button type="button" class="link" id="btn-all-dom" data-action="all-domains">${allOn ? 'すべて外す' : 'すべて選ぶ'}</button></div>
+              </div></details>
+          </div></div>
+        </div>
+        <div class="form-foot"><p>${poolText}</p>
+          <button type="button" class="btn btn-primary" id="btn-practice" data-action="start-practice" ${n ? '' : 'disabled'}>練習を始める</button></div>
+      </section>
 
-    <section class="modes">
-      <div class="panel">
-        <div class="panel-head"><h2>練習モード</h2><p>1問ずつ解いて、その場で正解と解説を確認します。</p></div>
-        <div class="field">
-          <span class="field-label">${esc(DOMAIN_LABEL)}<button type="button" id="btn-all-dom" data-action="all-domains">${allOn ? 'すべて外す' : 'すべて選ぶ'}</button></span>
-          <div class="chips">${chips}</div>
-        </div>
-        <div class="field-row">
-          <label class="field" for="pref-filter"><span class="field-label">対象</span>
-            <select id="pref-filter" data-pref="filter">
-              ${opt('all', `すべて（${countOf('all')}）`, prefs.filter)}
-              ${opt('new', `未回答（${countOf('new')}）`, prefs.filter)}
-              ${opt('wrong', `間違えた問題（${countOf('wrong')}）`, prefs.filter)}
-              ${opt('bookmark', `ブックマーク（${countOf('bookmark')}）`, prefs.filter)}
-            </select></label>
-          <label class="field" for="pref-count"><span class="field-label">出題数</span>
-            <select id="pref-count" data-pref="count">
-              ${opt('10', '10問', prefs.count)}${opt('20', '20問', prefs.count)}${opt('50', '50問', prefs.count)}${opt('all', 'すべて', prefs.count)}
-            </select></label>
-          <label class="field" for="pref-order"><span class="field-label">順番</span>
-            <select id="pref-order" data-pref="order">
-              ${opt('random', 'ランダム', prefs.order)}${opt('seq', '番号順', prefs.order)}
-            </select></label>
-        </div>
-        <div class="panel-foot">
-          <span class="count">対象 <b>${pool.length}</b> 問から <b>${n}</b> 問を出題</span>
-          <button type="button" class="btn btn-primary" id="btn-practice" data-action="start-practice" ${n ? '' : 'disabled'}>練習を始める</button>
-        </div>
-      </div>
+      <section class="form" aria-labelledby="h-exam">
+        <div class="form-head"><h2 id="h-exam">模擬試験</h2><p>本番と同じ問題数と時間で、通して解きます。</p></div>
+        <dl class="form-rows">
+          ${spec('問題数', `${EXAM_COUNT}<small> 問</small>`, `${EXAM.scenarioPick && SCENARIOS.length ? `${SCENARIOS.length}つのシナリオから${EXAM.scenarioPick}つを選び、` : ''}配点に沿って出題します${SKILLS.length ? '。スキルも偏りません' : ''}`)}
+          ${spec('試験時間', `${EXAM_MINUTES}<small> 分</small>`, 'ページを閉じても、時間は進みます')}
+          ${spec('合格ライン', `${EXAM.passScore}<small> / ${EXAM.scaleMax}</small>`, `ここでは正答率${PASS_PCT}%を目安にします`)}
+          ${spec('出題形式', `選択式<small> ${esc(EXAM.format)}</small>`, '正誤は、採点するまで出ません')}
+        </dl>
+        <div class="form-foot"><p>見直したい問題に印を付けられます。</p>
+          <button type="button" class="btn btn-primary" id="btn-exam" data-action="start-exam" ${total ? '' : 'disabled'}>模擬試験を始める</button></div>
+      </section>
+    </div>
 
-      <div class="panel">
-        <div class="panel-head"><h2>模擬試験</h2><p>本番と同じ形式で、時間を計って通しで解きます。</p></div>
-        <ul class="ticks">
-          <li>${EXAM.scenarioPick && SCENARIOS.length ? `${SCENARIOS.length}つのシナリオから${EXAM.scenarioPick}つを無作為に選び、` : ''}${esc(DOMAIN_LABEL)}の配点に沿って${SKILLS.length ? '、スキルが偏らないように' : ''}${Math.min(EXAM_COUNT, total)}問を抽出します</li>
-          <li>制限時間は${EXAM_MINUTES}分です。ページを閉じてもタイマーは進みます</li>
-          <li>採点するまで正誤は表示されません</li>
-          <li>見直し用のマークと問題一覧で、好きな問題に戻れます</li>
-        </ul>
-        <div class="panel-foot">
-          <span class="count">合格の目安は正答率 <b>${PASS_PCT}%</b></span>
-          <button type="button" class="btn btn-primary" id="btn-exam" data-action="start-exam" ${total ? '' : 'disabled'}>模擬試験を始める</button>
-        </div>
-      </div>
+    <section aria-labelledby="h-status">
+      <div class="sec-head"><h2 id="h-status">出題範囲と学習状況</h2>
+        ${tried ? `<p class="tally">解いた問題 <b>${tried}</b> / ${total}　正解 <b>${okLast}</b>　要復習 <b>${tried - okLast}</b></p>` : ''}${BANK_KEY}</div>
+      <div class="rows">${domRows}</div>
+      <p class="sec-note">${esc(EXAM.weightNote || '配点は試験ガイド（公開情報）の比率です。')}学習状況は、各問題の最新の回答で数えます。</p>
     </section>
-
-    <section>
-      <div class="section-head">
-        <h2>出題範囲と学習状況</h2>
-        <p>${esc(EXAM.weightNote || '配点は試験ガイド（公開情報）の比率です。')}正答は各問題の最新の回答で数えます。</p>
-      </div>
-      <div class="bp">${rows}</div>
-    </section>
-    ${SCENARIOS.length ? `<section>
-      <div class="section-head">
-        <h2>シナリオ別に練習する</h2>
-        <p>${esc(EXAM.scenarioNote || '問題は、場面設定（シナリオ）ごとにまとまっています。')}</p>
-      </div>
-      <div class="bp">${scnRows}</div>
+    ${SCENARIOS.length ? `<section aria-labelledby="h-scn">
+      <div class="sec-head"><h2 id="h-scn">シナリオ別に練習する</h2></div>
+      <div class="rows">${scnRows}</div>
+      <p class="sec-note">${esc(EXAM.scenarioNote || '問題は、場面設定（シナリオ）ごとにまとまっています。')}</p>
     </section>` : ''}
 
     <footer class="foot">
-      <div class="foot-stats">
-        <span>解いた問題 <b>${tried}</b> / ${total}</span>
-        <span>最新の回答で正解 <b>${okLast}</b></span>
-        <span>要復習 <b>${wrong}</b></span>
-        <span class="spacer"></span>
-        ${ui.confirmReset
-          ? `<span class="confirm">学習記録とブックマークを消しますか？
-              <button type="button" class="btn btn-small btn-danger" id="btn-reset-yes" data-action="reset-yes">消去する</button>
-              <button type="button" class="btn btn-small" id="btn-reset-no" data-action="reset-no">やめる</button></span>`
-          : `<button type="button" class="btn btn-small btn-ghost" id="btn-reset" data-action="reset" ${tried || QUESTIONS.some(q => st(q.id).bm) ? '' : 'disabled'}>学習記録をリセット</button>`}
-      </div>
-      <p>非公式の学習用問題集です。Anthropic の公式問題ではありません。出題範囲と配点は公開情報をもとにしているので、受験前に公式の試験ガイドで最新の内容を確認してください。学習記録はこのブラウザの中にだけ保存されます。</p>
+      <p>非公式の学習用問題集です。Anthropic が作成・公認したものではなく、公式の問題でもありません。出題範囲と配点は公開情報をもとにしているので、受験前に公式の試験ガイドで最新の内容を確認してください。</p>
+      <p>学習記録は、このブラウザの中にだけ保存されます。</p>
+      <button type="button" class="link" id="btn-reset" data-action="reset" ${tried || QUESTIONS.some(q => st(q.id).bm) ? '' : 'disabled'}>学習記録をリセット</button>
     </footer>
   </div>`;
 }
 
 function resumeBanner() {
   if (!session) return '';
+  const name = modeName(session.mode);
   if (session.finished) {
-    return `<div class="banner"><span>前回の${modeName(session.mode)}の結果が残っています。</span>
-      <div class="banner-actions"><button type="button" class="btn btn-small" id="btn-last" data-action="last-result">結果を見る</button></div></div>`;
+    const r = resultOf(session);
+    return `<div class="resume"><p><b>前回の${name}</b><small>${r.total}問中${r.ok}問正解</small></p>
+      <div class="resume-actions"><button type="button" class="btn btn-small" id="btn-last" data-action="last-result">結果を見る</button></div></div>`;
   }
-  const done = session.mode === 'exam'
-    ? session.ids.filter(id => (session.answers[id] || []).length).length
-    : Object.keys(session.submitted).length;
-  const left = session.mode === 'exam' ? `・残り ${fmtTime(session.deadline - Date.now())}` : '';
-  const actions = ui.confirmDiscard
-    ? `<span>途中の${modeName(session.mode)}を破棄しますか？</span>
-       <button type="button" class="btn btn-small btn-danger" id="btn-discard-yes" data-action="discard-yes">破棄する</button>
-       <button type="button" class="btn btn-small" id="btn-discard-no" data-action="discard-no">やめる</button>`
-    : `<button type="button" class="btn btn-small btn-primary" id="btn-resume" data-action="resume">続きから再開</button>
-       <button type="button" class="btn btn-small" id="btn-discard" data-action="discard">破棄</button>`;
-  return `<div class="banner"><span>${modeName(session.mode)}の途中です（${done} / ${session.ids.length}問 回答済み${left}）</span>
-    <div class="banner-actions">${actions}</div></div>`;
+  const left = session.mode === 'exam' ? `　残り ${fmtTime(session.deadline - Date.now())}` : '';
+  return `<div class="resume"><p><b>${name}の途中です</b><small>${session.ids.length}問中${doneCount(session)}問 回答済み${left}</small></p>
+    <div class="resume-actions"><button type="button" class="link" id="btn-discard" data-action="discard">破棄する</button>
+      <button type="button" class="btn btn-small btn-primary" id="btn-resume" data-action="resume">続きから再開する</button></div></div>`;
+}
+
+/* ---------- 解答用紙 ---------- */
+const hasAnswer = (s, id) => (s.answers[id] || []).length > 0;
+const doneCount = s => s.ids.filter(id => (s.mode === 'exam' ? hasAnswer(s, id) : s.submitted[id])).length;
+
+// 1行が1問。塗った楕円が回答、採点後は番号に赤ペンの ○ か ✓、間違えた問題は正解の楕円を赤で囲む
+function answerSheet(prefix) {
+  const s = session;
+  const quiz = view === 'quiz';
+  const here = quiz ? s.ids[s.idx] : (view === 'review' ? ui.review.ids[ui.review.pos] : null);
+  const K = Math.max(...s.ids.map(id => BY_ID[id].options.length));
+  // 実物と同じく、列は5問の倍数で折り返す
+  const per = Math.max(5, Math.ceil(s.ids.length / 3 / 5) * 5);
+  const row = (id, i) => {
+    const q = BY_ID[id];
+    const sel = s.answers[id] || [];
+    const graded = s.mode === 'exam' ? s.finished : !!s.submitted[id];
+    const ok = graded && isCorrect(q, sel);
+    const cells = s.order[id].map(o => {
+      const c = [sel.includes(o) ? 'on' : '', graded && !ok && q.answer.includes(o) ? 'key' : ''].filter(Boolean).join(' ');
+      return c ? `<i class="${c}"></i>` : '<i></i>';
+    }).join('');
+    const flagged = quiz && s.flags[id];
+    const say = [`問${i + 1}`, sel.length ? `${sel.map(o => letterOf(id, o)).sort().join('・')}と回答` : '未回答', graded ? (ok ? '正解' : '不正解') : '', flagged ? '見直しの印' : ''].filter(Boolean).join('、');
+    return `<button type="button" class="a-row${id === here ? ' is-here' : ''}${flagged ? ' is-flagged' : ''}" id="${prefix}-${i}" data-action="${quiz ? 'goto' : 'review-id'}" data-idx="${i}"
+      ${id === here ? 'aria-current="true"' : ''} ${quiz || graded ? '' : 'disabled'} aria-label="${say}"><span class="a-no">${i + 1}${graded ? pen(ok ? 'circle' : 'check') : ''}</span>${cells}</button>`;
+  };
+  const cols = [];
+  for (let i = 0; i < s.ids.length; i += per) {
+    cols.push(`<div><div class="a-top" aria-hidden="true"><span></span>${[...LETTERS].slice(0, K).map(c => `<span>${c}</span>`).join('')}</div>${s.ids.slice(i, i + per).map((id, j) => row(id, i + j)).join('')}</div>`);
+  }
+  const flags = s.ids.filter(id => s.flags[id]).length;
+  const r = quiz ? null : resultOf(s);
+  const facts = quiz ? `<span>回答 ${doneCount(s)} / ${s.ids.length}</span>${flags ? `<span>見直し ${flags}</span>` : ''}` : `<span>正解 ${r.ok} / ${r.total}</span>`;
+  const finish = !quiz ? '' : s.mode === 'exam'
+    ? `<button type="button" class="btn" id="${prefix}-finish" data-action="finish">試験を終了して採点する</button>`
+    : `<button type="button" class="btn" id="${prefix}-finish" data-action="finish" ${doneCount(s) ? '' : 'disabled'}>ここで終了して結果を見る</button>`;
+  const close = prefix === 'm' ? '<button type="button" class="btn" id="m-close" data-action="modal-close">閉じる</button>' : '';
+  return `<section class="answer" style="--k:${K};--n:${Math.min(per, s.ids.length)}" aria-label="解答用紙">
+    <div class="answer-head"><h2>解答用紙</h2><p>${facts}</p></div>
+    <div class="answer-scroll" id="${prefix}-scroll" data-keep><div class="answer-grid">${cols.join('')}</div></div>
+    ${finish || close ? `<div class="answer-foot">${finish}${close}</div>` : ''}
+  </section>`;
+}
+function sidePanel() {
+  const K = view === 'quiz' ? LETTERS[currentQ().options.length - 1] : '';
+  const keys = view === 'quiz'
+    ? `<p class="keys"><span><kbd>A</kbd>〜<kbd>${K}</kbd> 選択</span><span><kbd>Enter</kbd> ${session.mode === 'exam' ? '次へ' : '回答・次へ'}</span><span><kbd>←</kbd> <kbd>→</kbd> 移動</span></p>`
+    : view === 'review' ? '<p class="keys"><span><kbd>←</kbd> <kbd>→</kbd> 移動</span></p>' : '';
+  return `<aside class="q-side">${answerSheet('nav')}${keys}</aside>`;
 }
 
 /* ---------- 画面：問題 ---------- */
 function topBar(left, mid, right, progress) {
   return `<div class="bar"><div class="bar-inner">${left}<div class="bar-mid">${mid}</div>${right}</div>
-    ${progress == null ? '' : `<div class="bar-progress"><span style="width:${progress.toFixed(1)}%"></span></div>`}</div>`;
-}
-function bookmarkBtn(id) {
-  const on = !!st(id).bm;
-  return `<button type="button" class="icon-btn" id="btn-bm" data-action="bookmark" aria-pressed="${on}" aria-label="ブックマーク" title="ブックマーク">${on ? '★' : '☆'}</button>`;
+    <div class="bar-progress"><span style="width:${progress.toFixed(1)}%"></span></div></div>`;
 }
 
-function questionCard(q, o) {
+function questionCard(id, o) {
+  const q = BY_ID[id];
   const d = DOM[q.domain];
+  const order = session.order[id];
+  const sel = session.answers[id] || [];
   const need = q.answer.length;
-  const sel = o.sel || [];
-  const items = o.order.map((orig, i) => {
+  const ok = o.reveal && isCorrect(q, sel);
+  const items = order.map((orig, i) => {
     const chosen = sel.includes(orig);
     const right = q.answer.includes(orig);
     let cls = 'opt';
     if (chosen) cls += ' is-chosen';
+    if (ui.picking === orig) cls += ' is-picking';
     if (o.reveal) cls += right ? ' is-right' : (chosen ? ' is-wrong' : '');
-    const marks = o.reveal ? (right ? PEN_CIRCLE : (chosen ? PEN_CHECK : '')) : '';
+    const marks = o.reveal ? (right ? pen('circle') : (chosen ? pen('check') : '')) : '';
+    // 正解の解説は「正解。」で始まるので、「正解」の札と重ならないように外す
     const note = o.reveal
-      ? `<span class="opt-note">${right ? '<b class="tag tag-right">正解</b>' : ''}${chosen && !right ? '<b class="tag tag-wrong">あなたの回答</b>' : ''}${fmt(q.notes[orig])}</span>`
+      ? `<span class="opt-note">${right ? '<b class="tag tag-right">正解</b>' : ''}${chosen ? '<b class="tag tag-mine">あなたの回答</b>' : ''}${fmt(right ? q.notes[orig].replace(/^正解。/, '') : q.notes[orig])}</span>`
       : '';
     return `<li role="presentation"><button type="button" class="${cls}" id="opt-${i}" data-action="pick" data-opt="${orig}"
       role="${need > 1 ? 'checkbox' : 'radio'}" aria-checked="${chosen}"${o.reveal ? ' aria-disabled="true"' : ''}>
@@ -782,38 +876,33 @@ function questionCard(q, o) {
       <span class="opt-body"><span class="opt-text">${fmt(q.options[orig])}</span>${note}</span></button></li>`;
   }).join('');
 
-  const instr = need > 1
-    ? `<span>${need}つ選んでください</span><span class="num">${sel.length} / ${need} 選択中</span>`
-    : '<span>最も適切なものを1つ選んでください</span>';
-
-  let after = '';
-  if (o.reveal) {
-    const ok = isCorrect(q, sel);
-    const letters = o.order.map((orig, i) => (q.answer.includes(orig) ? LETTERS[i] : null)).filter(Boolean).join('・');
-    after = `<div class="verdict ${ok ? 'ok' : 'ng'}" role="status">${ok ? MARK_OK : MARK_NG}
-        <div><p class="verdict-title">${ok ? '正解' : (sel.length ? '不正解' : '未回答')}</p><p class="verdict-sub">正解は ${letters}</p></div></div>
-      <div class="explain"><h3>解説</h3><p>${fmt(q.explanation)}</p>${q.ref ? `<p class="ref">参考：${fmt(q.ref)}</p>` : ''}</div>`;
-  }
-
   // 回答の前に見せる情報は、本番で見えるものに近づける。論点名（topic）は正解の言い回しと重なることが多く、
   // 手がかりになるので、正解を表示するまで出さない。模擬試験では、分野と問題番号（分野が分かる）も採点まで出さない
-  const meta = o.reveal
-    ? `<span class="q-dom"><b>${d.code}</b>${esc(d.name)}</span><span class="q-topic">${esc(q.topic)}</span><span class="q-id">${q.id}</span>`
-    : (o.exam ? '' : `<span class="q-dom"><b>${d.code}</b>${esc(d.name)}</span><span class="q-id">${q.id}</span>`);
+  const meta = o.exam && !o.reveal ? ''
+    : `<p class="q-id"><span class="q-dom"><b class="code-no">${d.code}</b>${esc(d.name)}</span>${o.reveal ? `<span class="q-topic">${esc(q.topic)}</span>` : ''}<span>${q.id}</span></p>`;
+  const verdict = o.reveal
+    ? `<p class="q-verdict">${ok ? '正解' : (sel.length ? '不正解' : '未回答')}${ok ? '' : `<span>正解は ${answerLetters(id)}</span>`}</p>` : '';
 
-  return `<article class="sheet" aria-labelledby="q-title">
-    <div class="q-meta">
-      <span class="q-num" id="q-title"><small>問</small>${o.number}</span>
-      ${meta}
+  // シナリオの説明は、そのシナリオが初めて出た問題でだけ開いておく（2問目からは問題文がすぐ読める）
+  const scn = SCN[q.scenario];
+  const firstTime = scn && session.ids.findIndex(x => BY_ID[x].scenario === q.scenario) === session.ids.indexOf(id);
+
+  const on = !!st(id).bm;
+  return `<article class="paper${ui.drawing ? ' draws' : ''}" aria-labelledby="view-title">
+    <div class="q-head">
+      <div><h1 class="q-no" id="view-title" tabindex="-1"><small>問</small>${o.number}${o.reveal ? pen(ok ? 'circle' : 'check') : ''}</h1>${verdict}${meta}</div>
+      <button type="button" class="link bm" id="btn-bm" data-action="bookmark" aria-pressed="${on}" aria-label="ブックマーク">${icon('bookmark')}<span class="bm-text">ブックマーク</span></button>
     </div>
-    ${SCN[q.scenario] ? `<div class="scn"><b>シナリオ：${esc(SCN[q.scenario].name)}</b>${fmt(SCN[q.scenario].summary)}</div>` : ''}
+    ${scn ? `<details class="scn" id="q-scn"${firstTime ? ' open' : ''}><summary>シナリオ：${esc(scn.name)}</summary><p>${fmt(scn.summary)}</p></details>` : ''}
     <div class="q-text">${fmt(q.question)}</div>
-    ${q.code ? `<pre class="code"><code>${esc(q.code)}</code></pre>` : ''}
-    ${o.reveal ? '' : `<div class="q-instr">${instr}</div>${ui.hint ? `<p class="hint" role="alert">${esc(ui.hint)}</p>` : ''}`}
-    <ul class="opts" role="${need > 1 ? 'group' : 'radiogroup'}" aria-label="選択肢">${items}</ul>
-    ${after}
+    ${q.code ? `<pre class="code" id="q-code" data-keep tabindex="0" aria-label="コード"><code>${esc(q.code)}</code></pre>` : ''}
+    ${o.reveal ? '' : `<p class="q-instr">${need > 1 ? `<span>${need}つ選んでください</span><span>${sel.length} / ${need} 選択中</span>` : '<span>最も適切なものを1つ選んでください</span>'}</p>${ui.hint ? `<p class="hint" role="alert">${esc(ui.hint)}</p>` : ''}`}
+    <ul class="opts" id="opts" role="${need > 1 ? 'group' : 'radiogroup'}" aria-label="選択肢">${items}</ul>
+    ${o.reveal ? `<div class="explain"><h2>解説</h2><p>${fmt(q.explanation)}</p>${q.ref ? `<p class="ref">参考：${fmt(q.ref)}</p>` : ''}</div>` : ''}
   </article>`;
 }
+
+const sheetBtn = text => `<button type="button" class="btn narrow-only" id="btn-sheet" data-action="sheet" aria-label="解答用紙を開く">${icon('sheet')}<span>${text}</span></button>`;
 
 function viewQuiz() {
   const s = session;
@@ -823,58 +912,35 @@ function viewQuiz() {
   const sel = s.answers[id] || [];
   const revealed = !exam && !!s.submitted[id];
   const last = s.idx === s.ids.length - 1;
-  const answeredCount = s.ids.filter(x => (s.answers[x] || []).length).length;
-  const progress = exam ? answeredCount / s.ids.length * 100 : (Object.keys(s.submitted).length / s.ids.length) * 100;
+  const done = doneCount(s);
 
   const bar = topBar(
-    `<button type="button" class="btn btn-ghost btn-small" id="btn-home" data-action="home">← ${exam ? '中断' : 'ホーム'}</button>`,
-    `<span class="bar-mode">${modeName(s.mode)}</span><span class="bar-count"><b>${s.idx + 1}</b> / ${s.ids.length}</span>`,
-    `<div class="bar-right">${exam ? '<span class="timer" id="timer"></span>' : ''}${bookmarkBtn(id)}</div>`,
-    progress
+    `<button type="button" class="link" id="btn-home" data-action="home">${icon('back')}${exam ? '中断' : 'ホーム'}</button>`,
+    `<span>${modeName(s.mode)}</span><span><b>${s.idx + 1}</b> / ${s.ids.length}</span>`,
+    exam ? '<span class="timer" id="timer" role="timer"></span>' : '',
+    done / s.ids.length * 100
   );
 
-  const card = questionCard(q, { sel, order: s.order[id], reveal: revealed, exam, number: s.idx + 1 });
-
-  let actions;
-  if (!exam) {
-    const doneCount = Object.keys(s.submitted).length;
-    actions = revealed
-      ? `<div class="actions">
-          <button type="button" class="btn btn-ghost btn-small" id="btn-quit" data-action="finish" ${doneCount ? '' : 'disabled'}>ここで終了して結果を見る</button>
-          <button type="button" class="btn btn-primary" id="btn-next" data-action="next">${last ? '結果を見る' : '次の問題へ →'}</button>
-        </div>`
-      : `<div class="actions">
-          <button type="button" class="btn btn-ghost btn-small" id="btn-quit" data-action="finish" ${doneCount ? '' : 'disabled'}>ここで終了して結果を見る</button>
-          <button type="button" class="btn btn-primary" id="btn-submit" data-action="submit" ${sel.length === q.answer.length ? '' : 'disabled'}>回答する</button>
-        </div>`;
-    actions += '<p class="keys"><kbd>1</kbd>〜<kbd>5</kbd> で選択・<kbd>Enter</kbd> で回答／次へ</p>';
-  } else {
+  let dock;
+  if (exam) {
     const flagged = !!s.flags[id];
-    const flags = s.ids.filter(x => s.flags[x]).length;
-    const nav = s.ids.map((x, i) => {
-      const cls = [(s.answers[x] || []).length ? 'answered' : '', s.flags[x] ? 'flagged' : '', i === s.idx ? 'current' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="${cls}" id="nav-${i}" data-action="goto" data-idx="${i}" aria-label="問${i + 1}${(s.answers[x] || []).length ? ' 回答済み' : ''}${s.flags[x] ? ' マークあり' : ''}">${i + 1}</button>`;
-    }).join('');
-    const unanswered = s.ids.length - answeredCount;
-    actions = `<div class="actions">
-        <button type="button" class="btn" id="btn-prev" data-action="prev" ${s.idx ? '' : 'disabled'}>← 前へ</button>
-        <button type="button" class="btn btn-ghost" id="btn-flag" data-action="flag" aria-pressed="${flagged}">${flagged ? '● 見直しマーク中' : '○ 見直しマーク'}</button>
-        <button type="button" class="btn ${last ? '' : 'btn-primary'}" id="btn-next" data-action="next" ${last ? 'disabled' : ''}>次へ →</button>
-      </div>
-      <details class="navbox" open>
-        <summary>問題一覧 <span>回答済み ${answeredCount} / ${s.ids.length}・マーク ${flags}</span></summary>
-        <div class="nav">${nav}</div>
-        <div class="legend"><span><i class="l-ans"></i>回答済み</span><span><i class="l-flag"></i>見直しマーク</span><span><i></i>未回答</span></div>
-      </details>
-      ${ui.confirmFinish
-        ? `<div class="finish-box" role="alert"><span>${unanswered ? `未回答が <b>${unanswered}</b> 問あります。` : 'すべての問題に回答しました。'}採点すると回答は変更できません。</span>
-            <span class="banner-actions"><button type="button" class="btn btn-danger" id="btn-finish-yes" data-action="finish-yes">採点する</button>
-            <button type="button" class="btn" id="btn-finish-no" data-action="finish-no">戻る</button></span></div>`
-        : `<div class="actions"><span class="grow"></span><button type="button" class="btn ${last ? 'btn-primary' : ''}" id="btn-finish" data-action="finish">試験を終了して採点</button></div>`}
-      <p class="keys"><kbd>1</kbd>〜<kbd>5</kbd> で選択・<kbd>←</kbd><kbd>→</kbd> で移動</p>`;
+    dock = `<button type="button" class="btn icon-only" id="btn-prev" data-action="prev" aria-label="前の問題へ" ${s.idx ? '' : 'disabled'}>${icon('back')}<span class="t">前へ</span></button>
+      <button type="button" class="btn" id="btn-flag" data-action="flag" aria-pressed="${flagged}" aria-label="見直しの印">${icon('flag')}<span class="flag-text">見直し</span></button>
+      ${sheetBtn(`${done} / ${s.ids.length}`)}
+      <button type="button" class="btn btn-primary push" id="btn-go" data-action="next">${last ? '採点へ' : '次へ'}</button>`;
+  } else if (revealed) {
+    const ok = isCorrect(q, sel);
+    const rest = s.ids.findIndex(x => !s.submitted[x]);
+    dock = `<div class="dock-verdict" role="status">${vmark(ok)}<div><b>${ok ? '正解' : '不正解'}</b>${ok ? '' : `<span>正解は ${answerLetters(id)}</span>`}</div></div>
+      <span class="push"></span>${sheetBtn(`${done} / ${s.ids.length}`)}
+      <button type="button" class="btn btn-primary" id="btn-go" data-action="next">${!last ? '次の問題へ' : rest < 0 ? '結果を見る' : `未回答の問${rest + 1}へ`}</button>`;
+  } else {
+    dock = `${sheetBtn(`${done} / ${s.ids.length}`)}
+      <button type="button" class="btn btn-primary push" id="btn-go" data-action="submit" ${sel.length === q.answer.length ? '' : 'disabled'}>回答する</button>`;
   }
 
-  return `${bar}<div class="wrap">${card}${actions}</div>`;
+  return `${bar}<div class="desk"><main class="q-main">${questionCard(id, { reveal: revealed, exam, number: s.idx + 1 })}
+    <div class="dock${ui.drawing ? ' draws' : ''}">${dock}</div></main>${sidePanel()}</div>`;
 }
 
 /* ---------- 画面：結果と解説 ---------- */
@@ -886,98 +952,181 @@ function resultOf(s) {
   });
   return { rows, ok: rows.filter(r => r.correct).length, total: rows.length };
 }
+// 「問題ごとの結果」に出す行。間違えた問題だけに絞っているときは、解説の「次の問題」もその中で進む
+function listedRows(r) {
+  const wrong = r.rows.filter(x => !x.correct);
+  return ui.resFilter === 'wrong' && wrong.length ? wrong : r.rows;
+}
 
 function viewResult() {
   const s = session;
+  const exam = s.mode === 'exam';
   const r = resultOf(s);
   const rate = r.total ? r.ok / r.total : 0;
   const pct = Math.round(rate * 100);
   const need = Math.max(0, Math.ceil(PASS_RATE * r.total - 1e-9) - r.ok);
-  const wrongIds = r.rows.filter(x => !x.correct).map(x => x.id);
+  const wrong = r.total - r.ok;
   const unanswered = r.rows.filter(x => !x.answered).length;
+  const shown = listedRows(r);
 
   const doms = DOMAINS.map(d => {
     const rows = r.rows.filter(x => x.q.domain === d.code);
     if (!rows.length) return '';
     const ok = rows.filter(x => x.correct).length;
-    return `<div class="dom-row"><span class="bp-code">${d.code}</span><span>${esc(d.name)}</span><span class="num">${ok} / ${rows.length}</span>
-      <span class="meter-track acc"><span style="width:${(ok / rows.length * 100).toFixed(1)}%"></span></span></div>`;
+    return `<div class="srow"><div class="srow-name"><b><span class="code-no">${d.code}</span>${esc(d.name)}</b></div>
+      ${bank(rows.map(x => (x.correct ? 'ok' : 'ng')))}
+      <div class="srow-rate"><b>${Math.round(ok / rows.length * 100)}%</b>${ok} / ${rows.length}問</div>
+      <button type="button" class="btn btn-small" id="dom-go-${d.code}" data-action="domain-practice" data-domain="${d.code}" aria-label="${esc(d.name)}を練習する">練習</button></div>`;
   }).join('');
 
-  const list = r.rows.map((x, i) => `<li><button type="button" id="res-${i}" data-action="review" data-idx="${i}">
-      <span class="res-mark ${x.correct ? 'ok' : 'ng'}" aria-label="${x.correct ? '正解' : '不正解'}">${x.correct ? '○' : '×'}</span>
-      <span class="num">問${s.ids.indexOf(x.id) + 1}</span><span class="bp-code">${x.q.domain}</span>
-      <span class="res-topic">${esc(x.q.topic)}${x.answered ? '' : '（未回答）'}</span><span class="res-go">解説 →</span></button></li>`).join('');
+  const list = shown.map((x, i) => `<li><button type="button" id="res-${i}" data-action="review" data-idx="${i}">
+      <span role="img" aria-label="${x.correct ? '正解' : '不正解'}">${vmark(x.correct)}</span>
+      <span>問${s.ids.indexOf(x.id) + 1}</span>
+      <span class="res-topic">${esc(x.q.topic)}<small>${x.answered ? '' : '未回答　'}${x.q.domain}　${esc(DOM[x.q.domain].name)}</small></span>${icon('fwd')}</button></li>`).join('');
+  const resRadio = (v, text) => `<label class="mark"><input type="radio" name="resFilter" id="res-filter-${v}" data-ui="resFilter" value="${v}"${ui.resFilter === v ? ' checked' : ''}><span>${text}</span></label>`;
 
-  const timeLine = s.mode === 'exam'
-    ? `<span>所要時間 <b>${fmtTime((s.endedAt || Date.now()) - s.startedAt)}</b> / ${fmtTime(EXAM_MINUTES * 60000)}</span>` : '';
+  const timeUp = exam && s.deadline && s.endedAt >= s.deadline;
+  const message = exam
+    ? (rate >= PASS_RATE ? `合格目安の正答率${PASS_PCT}%を上回りました。` : `合格目安の正答率${PASS_PCT}%まで、あと${need}問です。`)
+    : (wrong ? `間違えた${wrong}問は、ホームの練習で「要復習」を選ぶと、いつでも解き直せます。` : '全問正解です。');
 
-  return `<div class="wrap">
-    <header class="score-head">
-      <p class="eyebrow">${modeName(s.mode)}の結果</p>
-      <div class="score-row">
-        <span class="score num">${pct}<small>%</small></span>
-        <span class="score-sub"><span>正解 <b>${r.ok}</b> / ${r.total}問</span>${timeLine}${unanswered ? `<span>未回答 <b>${unanswered}</b>問</span>` : ''}</span>
+  return `${topBar(`<button type="button" class="link" id="btn-res-home" data-action="home">${icon('back')}ホーム</button>`, '<span>結果</span>', '', 100)}
+  <div class="desk"><main class="q-main result">
+    <header>
+      <h1 id="view-title" tabindex="-1" style="font-size:24px">${modeName(s.mode)}の結果</h1>
+      ${timeUp ? '<p>試験時間が終わったので、そこまでの回答を採点しました。</p>' : ''}
+      <div class="score-top">
+        <span class="score">${pct}<small>%</small><svg class="pen" viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true"><path d="M3 6C60 2 140 3 197 5M8 14C70 10 130 11 192 13"/></svg></span>
+        <div class="score-facts"><span><b>${r.ok}</b> / ${r.total}問 正解</span>${unanswered ? `<span>未回答 ${unanswered}問</span>` : ''}${exam ? `<span>所要時間 ${fmtTime((s.endedAt || Date.now()) - s.startedAt)}</span>` : ''}</div>
       </div>
-      <div class="gauge" role="img" aria-label="正答率 ${pct}%、合格目安 ${PASS_PCT}%"><span style="width:${pct}%"></span><i class="mark" style="left:${PASS_RATE * 100}%" data-label="合格目安 ${PASS_PCT}%"></i></div>
-      <p class="score-msg">${rate >= PASS_RATE ? `合格目安の正答率${PASS_PCT}%を上回りました。` : `合格目安の正答率${PASS_PCT}%まで、あと${need}問です。`}</p>
-      <p class="score-note">本番は${EXAM.scaleMin}〜${EXAM.scaleMax}のスケールスコアで、${EXAM.passScore}以上が合格です。換算式は公開されていないので、ここでは正答率${PASS_PCT}%を目安にしています。</p>
+      ${exam ? `<div class="gauge" role="img" aria-label="正答率 ${pct}%、合格目安 ${PASS_PCT}%"><span style="width:${pct}%"></span><span class="line" style="left:${PASS_RATE * 100}%" data-label="合格目安 ${PASS_PCT}%"></span></div>` : ''}
+      <p class="score-msg">${message}</p>
+      ${exam ? `<p class="score-note">本番は${EXAM.scaleMin}〜${EXAM.scaleMax}のスケールスコアで、${EXAM.passScore}以上が合格です。換算式は公開されていないので、ここでは正答率${PASS_PCT}%を目安にしています。</p>` : ''}
+      <div class="score-actions">
+        ${wrong ? `<button type="button" class="btn btn-primary" id="btn-retry" data-action="retry-wrong">間違えた${wrong}問を解き直す</button>` : ''}
+        <button type="button" class="btn" id="btn-res-home2" data-action="home">ホームへ戻る</button>
+      </div>
     </header>
 
-    <section class="sheet">
-      <h2 style="font-size:18px">${esc(DOMAIN_LABEL)}別の正答</h2>
-      <div class="dom-list">${doms}</div>
-    </section>
+    <section aria-labelledby="h-dom"><div class="sec-head"><h2 id="h-dom">${esc(DOMAIN_LABEL)}別の正答率</h2></div><div class="rows">${doms}</div></section>
 
-    <section>
-      <div class="section-head"><h2>問題ごとの結果</h2><p>行を選ぶと、正解と解説を確認できます。</p></div>
+    <section aria-labelledby="h-list">
+      <div class="sec-head"><h2 id="h-list">問題ごとの結果</h2>
+        ${wrong && r.ok ? `<div class="marks" role="radiogroup" aria-label="表示する問題">${resRadio('all', `すべて <small>${r.total}</small>`)}${resRadio('wrong', `間違えた問題 <small>${wrong}</small>`)}</div>` : ''}</div>
       <ul class="res-list">${list}</ul>
     </section>
-
-    <div class="actions">
-      <button type="button" class="btn" id="btn-res-home" data-action="home">ホームへ</button>
-      <button type="button" class="btn btn-primary" id="btn-retry" data-action="retry-wrong" ${wrongIds.length ? '' : 'disabled'}>間違えた${wrongIds.length}問を解き直す</button>
-    </div>
-  </div>`;
+  </main>${sidePanel()}</div>`;
 }
 
 function viewReview() {
   const s = session;
-  const list = reviewList(s);
-  const i = Math.min(Math.max(0, ui.reviewIdx), list.length - 1);
-  const id = list[i];
-  const q = BY_ID[id];
+  const { ids, pos } = ui.review;
+  const id = ids[pos];
   const bar = topBar(
-    '<button type="button" class="btn btn-ghost btn-small" id="btn-back" data-action="back-result">← 結果へ</button>',
-    `<span class="bar-mode">解説</span><span class="bar-count"><b>${i + 1}</b> / ${list.length}</span>`,
-    `<div class="bar-right">${bookmarkBtn(id)}</div>`,
-    null
+    `<button type="button" class="link" id="btn-back" data-action="back-result">${icon('back')}結果へ</button>`,
+    `<span>${ids.length < reviewList(s).length ? '間違えた問題の解説' : '解説'}</span><span><b>${pos + 1}</b> / ${ids.length}</span>`, '',
+    (pos + 1) / ids.length * 100
   );
-  const card = questionCard(q, { sel: s.answers[id] || [], order: s.order[id], reveal: true, number: s.ids.indexOf(id) + 1 });
-  return `${bar}<div class="wrap">${card}
-    <div class="actions">
-      <button type="button" class="btn" id="btn-rprev" data-action="review-prev" ${i ? '' : 'disabled'}>← 前の問題</button>
-      <button type="button" class="btn btn-primary" id="btn-rnext" data-action="review-next" ${i < list.length - 1 ? '' : 'disabled'}>次の問題 →</button>
-    </div></div>`;
+  return `${bar}<div class="desk"><main class="q-main">${questionCard(id, { reveal: true, number: s.ids.indexOf(id) + 1 })}
+    <div class="dock">
+      <button type="button" class="btn icon-only" id="btn-rprev" data-action="review-prev" aria-label="前の問題へ" ${pos ? '' : 'disabled'}>${icon('back')}<span class="t">前の問題</span></button>
+      ${sheetBtn('解答用紙')}
+      ${pos < ids.length - 1 ? '<button type="button" class="btn btn-primary push" id="btn-go" data-action="review-next">次の問題へ</button>'
+        : '<button type="button" class="btn btn-primary push" id="btn-go" data-action="back-result">結果に戻る</button>'}
+    </div></main>${sidePanel()}</div>`;
+}
+
+/* ---------- 確認のダイアログ ---------- */
+function modalHtml() {
+  const m = ui.modal;
+  if (!m) return '';
+  if (m.kind === 'sheet') return `<dialog class="modal modal-sheet" id="modal" aria-label="解答用紙">${answerSheet('m')}</dialog>`;
+  const box = (title, body, buttons) => `<dialog class="modal" id="modal" aria-labelledby="modal-title"><h2 id="modal-title">${title}</h2>${body}<div class="modal-actions">${buttons}</div></dialog>`;
+  const btn = (action, text, cls = '', attrs = '') => `<button type="button" class="btn ${cls}" id="btn-${action}" data-action="${action}" ${attrs}>${text}</button>`;
+  if (m.kind === 'finish') {
+    const s = session;
+    const blank = s.ids.map((id, i) => (hasAnswer(s, id) ? -1 : i)).filter(i => i >= 0);
+    const flags = s.ids.filter(id => s.flags[id]).length;
+    return box('試験を終了して採点しますか？',
+      `<p>${blank.length ? `未回答が<b>${blank.length}問</b>あります。` : 'すべての問題に回答しました。'}${flags ? `見直しの印が<b>${flags}問</b>に付いています。` : ''}採点すると回答は変更できません。</p>`,
+      `${blank.length ? btn('goto', `未回答の問${blank[0] + 1}へ`, '', `data-idx="${blank[0]}"`) : ''}${btn('finish-no', '試験を続ける', '', 'autofocus')}${btn('finish-yes', '採点する', 'btn-primary')}`);
+  }
+  if (m.kind === 'discard') {
+    return box(`途中の${modeName(session.mode)}を破棄しますか？`,
+      `<p>${session.ids.length}問中${doneCount(session)}問まで回答しています。破棄すると、この${modeName(session.mode)}には戻れません。</p>`,
+      `${btn('discard-no', 'やめる', '', 'autofocus')}${btn('discard-yes', m.run ? '破棄して始める' : '破棄する', 'btn-danger')}`);
+  }
+  return box('学習記録をリセットしますか？', '<p>この試験の回答の記録とブックマークを、すべて消します。元には戻せません。</p>',
+    `${btn('reset-no', 'やめる', '', 'autofocus')}${btn('reset-yes', 'リセットする', 'btn-danger')}`);
+}
+function openModal(kind, run) {
+  const el = document.activeElement;
+  ui.modal = { kind, run, back: el && el.id };
+  render();
+}
+function closeModal() {
+  const back = ui.modal && ui.modal.back;
+  ui.modal = null;
+  render();
+  const el = back && document.getElementById(back);
+  if (el) el.focus({ preventScroll: true });
 }
 
 /* ---------- 描画 ---------- */
 const app = document.getElementById('app');
+// 画面は毎回まるごと作り直すので、同じ画面のままのときは、開閉とスクロールの位置を引き継ぐ
+function capture() {
+  return {
+    open: [...app.querySelectorAll('details[id]')].map(e => [e.id, e.open]),
+    scroll: [...app.querySelectorAll('[data-keep]')].map(e => [e.id, e.scrollLeft, e.scrollTop]),
+  };
+}
 function render() {
   if (view !== 'home' && !session) view = 'home';
   const activeId = document.activeElement && document.activeElement.id;
-  if (view === 'quiz') app.innerHTML = viewQuiz();
-  else if (view === 'result') app.innerHTML = viewResult();
-  else if (view === 'review') app.innerHTML = viewReview();
-  else app.innerHTML = viewHome();
+  const kept = capture();
+  app.innerHTML = (view === 'quiz' ? viewQuiz() : view === 'result' ? viewResult() : view === 'review' ? viewReview() : viewHome()) + modalHtml();
+  ui.picking = null; ui.drawing = false;
 
-  const scrollKey = view + ':' + (view === 'quiz' ? session.idx : view === 'review' ? ui.reviewIdx : '');
-  if (scrollKey !== lastScrollKey) { window.scrollTo(0, 0); lastScrollKey = scrollKey; }
-  if (activeId) {
-    const el = document.getElementById(activeId);
-    if (el && !el.disabled) el.focus({ preventScroll: true });
+  const scrollKey = view + ':' + (view === 'quiz' ? session.idx : view === 'review' ? ui.review.ids[ui.review.pos] : '');
+  const same = scrollKey === lastScrollKey;
+  for (const [id, open] of same ? kept.open : []) { const el = document.getElementById(id); if (el) el.open = open; }
+  for (const [id, x, y] of kept.scroll) {
+    const el = document.getElementById(id);
+    if (el && (same || id !== 'q-code')) { el.scrollLeft = x; el.scrollTop = y; }
+  }
+  const dialog = document.getElementById('modal');
+  if (dialog) dialog.showModal();
+  ['nav-scroll', 'm-scroll'].forEach(showCurrentRow);
+
+  const focused = !dialog && activeId && document.getElementById(activeId);
+  if (same) {
+    if (focused && !focused.disabled) focused.focus({ preventScroll: true });
+  } else {
+    window.scrollTo(0, 0);
+    // 画面や問題が変わったら、見出しに移る（読み上げが新しい問題から始まり、キー操作も続けられる）
+    const title = document.getElementById('view-title');
+    if (title && lastScrollKey && !dialog) title.focus({ preventScroll: true });
+    lastScrollKey = scrollKey;
   }
   tick();
+}
+function showCurrentRow(id) {
+  const box = document.getElementById(id);
+  const row = box && box.querySelector('.is-here');
+  if (!row) return;
+  const a = box.getBoundingClientRect(), b = row.getBoundingClientRect();
+  if (b.top < a.top + 24) box.scrollTop -= a.top + 48 - b.top;
+  else if (b.bottom > a.bottom) box.scrollTop += b.bottom - a.bottom + 24;
+}
+// 回答したあと、選択肢の先頭が画面の外か下のほうにあれば、解説を上から読める位置まで動かす
+function showOptions() {
+  const el = document.getElementById('opts');
+  if (!el) return;
+  const top = el.getBoundingClientRect().top;
+  if (top < 60 || top > innerHeight * .5) {
+    el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
 }
 
 /* ---------- 操作 ---------- */
@@ -989,11 +1138,13 @@ function pick(orig) {
   if (s.mode !== 'exam' && s.submitted[q.id]) return;
   const need = q.answer.length;
   let sel = [...(s.answers[q.id] || [])];
+  const had = sel.includes(orig);
   ui.hint = '';
   if (need === 1) sel = [orig];
-  else if (sel.includes(orig)) sel = sel.filter(x => x !== orig);
+  else if (had) sel = sel.filter(x => x !== orig);
   else if (sel.length >= need) ui.hint = `選べるのは${need}つまでです。ほかの選択肢を選ぶ前に、どれかを外してください。`;
   else sel.push(orig);
+  if (!had && sel.includes(orig)) ui.picking = orig;
   s.answers[q.id] = sel;
   saveSession(); render();
 }
@@ -1004,38 +1155,47 @@ function submit() {
   if (s.mode === 'exam' || s.submitted[q.id] || sel.length !== q.answer.length) return;
   s.submitted[q.id] = true;
   record(q.id, isCorrect(q, sel));
-  saveStats(); saveSession(); render();
+  ui.drawing = true;
+  saveStats(); saveSession(); render(); showOptions();
 }
-function go(delta) {
+function goTo(n) {
   const s = session;
-  const n = s.idx + delta;
   if (n < 0 || n >= s.ids.length) return;
-  s.idx = n; ui.hint = ''; ui.confirmFinish = false;
+  s.idx = n; ui.hint = ''; ui.modal = null;
   saveSession(); render();
 }
 function next() {
   const s = session;
-  if (s.mode !== 'exam' && s.idx === s.ids.length - 1) { finishSession(); render(); return; }
-  go(1);
+  if (s.idx < s.ids.length - 1) { goTo(s.idx + 1); return; }
+  if (s.mode === 'exam') { openModal('finish'); return; }
+  // 練習で飛ばした問題が残っていれば、そこへ戻る。なければ結果へ
+  const rest = s.ids.findIndex(id => !s.submitted[id]);
+  if (rest >= 0) goTo(rest); else { finishSession(); render(); }
+}
+function openReview(ids, pos) {
+  ui.review = { ids, pos }; ui.modal = null; view = 'review'; render();
+}
+function moveReview(delta) {
+  const pos = ui.review.pos + delta;
+  if (pos >= 0 && pos < ui.review.ids.length) openReview(ui.review.ids, pos);
 }
 
 // 模擬試験の途中で別の出題を始めようとしたら、先に破棄するかを確かめる（黙って消さない）
-function examInProgress() {
-  if (!session || session.finished || session.mode !== 'exam') return false;
-  ui.confirmDiscard = true;
-  render();
-  window.scrollTo(0, 0);
-  return true;
+function guard(run) {
+  if (session && !session.finished && session.mode === 'exam') openModal('discard', run);
+  else run();
 }
 
 const actions = {
-  'start-practice': () => { if (!examInProgress()) startPractice(); },
-  'start-exam': () => { if (!examInProgress()) startExam(); },
-  'domain-practice': el => { if (examInProgress()) return; prefs.domains = [el.dataset.domain]; prefs.filter = 'all'; savePrefs(); startPractice(); },
+  'start-practice': () => guard(() => startPractice()),
+  'start-exam': () => guard(startExam),
+  'domain-practice': el => {
+    const code = el.dataset.domain;
+    guard(() => { prefs.domains = [code]; prefs.filter = 'all'; savePrefs(); startPractice(); });
+  },
   'scenario-practice': el => {
-    if (examInProgress()) return;
     const qs = QUESTIONS.filter(q => q.scenario === el.dataset.scenario);
-    startPractice((prefs.order === 'seq' ? qs : shuffle([...qs])).map(q => q.id));
+    guard(() => startPractice((prefs.order === 'seq' ? qs : shuffle([...qs])).map(q => q.id)));
   },
   'toggle-domain': el => {
     const c = el.dataset.domain;
@@ -1046,34 +1206,38 @@ const actions = {
     prefs.domains = prefs.domains.length === DOMAINS.length ? [] : DOMAINS.map(d => d.code);
     savePrefs(); render();
   },
-  'resume': () => { view = session.finished ? 'result' : 'quiz'; ui.confirmDiscard = false; render(); },
+  'resume': () => { view = session.finished ? 'result' : 'quiz'; render(); },
   'last-result': () => { view = 'result'; render(); },
-  'discard': () => { ui.confirmDiscard = true; render(); },
-  'discard-no': () => { ui.confirmDiscard = false; render(); },
-  'discard-yes': () => { session = null; ui.confirmDiscard = false; saveSession(); render(); },
-  'reset': () => { ui.confirmReset = true; render(); },
-  'reset-no': () => { ui.confirmReset = false; render(); },
-  'reset-yes': () => { stats = {}; ui.confirmReset = false; saveStats(); render(); },
-  'home': () => { view = 'home'; ui.confirmFinish = false; ui.hint = ''; render(); },
+  'discard': () => openModal('discard'),
+  'discard-no': () => closeModal(),
+  'discard-yes': () => {
+    const run = ui.modal && ui.modal.run;
+    session = null; ui.modal = null; saveSession();
+    if (run) run(); else render();
+  },
+  'reset': () => openModal('reset'),
+  'reset-no': () => closeModal(),
+  'reset-yes': () => { stats = {}; ui.modal = null; saveStats(); render(); },
+  'home': () => { view = 'home'; ui.hint = ''; render(); },
   'pick': el => pick(Number(el.dataset.opt)),
   'submit': () => submit(),
   'next': () => next(),
-  'prev': () => go(-1),
-  'goto': el => go(Number(el.dataset.idx) - session.idx),
+  'prev': () => goTo(session.idx - 1),
+  'goto': el => goTo(Number(el.dataset.idx)),
   'flag': () => { const id = currentQ().id; session.flags[id] = !session.flags[id]; saveSession(); render(); },
   'bookmark': () => {
-    const id = view === 'review' ? reviewList(session)[ui.reviewIdx] : currentQ().id;
+    const id = view === 'review' ? ui.review.ids[ui.review.pos] : currentQ().id;
     stats[id] = { ...st(id), bm: !st(id).bm }; saveStats(); render();
   },
-  'finish': () => {
-    if (session.mode === 'exam') { ui.confirmFinish = true; render(); }
-    else { finishSession(); render(); }
-  },
-  'finish-no': () => { ui.confirmFinish = false; render(); },
+  'sheet': () => openModal('sheet'),
+  'modal-close': () => closeModal(),
+  'finish': () => { if (session.mode === 'exam') openModal('finish'); else { finishSession(); render(); } },
+  'finish-no': () => closeModal(),
   'finish-yes': () => { finishSession(); render(); },
-  'review': el => { ui.reviewIdx = Number(el.dataset.idx); view = 'review'; render(); },
-  'review-prev': () => { ui.reviewIdx = Math.max(0, ui.reviewIdx - 1); render(); },
-  'review-next': () => { ui.reviewIdx = Math.min(reviewList(session).length - 1, ui.reviewIdx + 1); render(); },
+  'review': el => openReview(listedRows(resultOf(session)).map(x => x.id), Number(el.dataset.idx)),
+  'review-id': el => { const ids = reviewList(session); openReview(ids, ids.indexOf(session.ids[Number(el.dataset.idx)])); },
+  'review-prev': () => moveReview(-1),
+  'review-next': () => moveReview(1),
   'back-result': () => { view = 'result'; render(); },
   'retry-wrong': () => {
     const ids = resultOf(session).rows.filter(x => !x.correct).map(x => x.id);
@@ -1082,20 +1246,25 @@ const actions = {
 };
 
 app.addEventListener('click', e => {
+  if (e.target.id === 'modal') { closeModal(); return; } // ダイアログの外側
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
   const fn = actions[el.dataset.action];
   if (fn) fn(el, e);
 });
 app.addEventListener('change', e => {
-  const el = e.target.closest('[data-pref]');
+  const el = e.target.closest('[data-pref], [data-ui]');
   if (!el) return;
-  prefs[el.dataset.pref] = el.value;
-  savePrefs(); render();
+  if (el.dataset.ui) ui[el.dataset.ui] = el.value;
+  else { prefs[el.dataset.pref] = el.value; savePrefs(); }
+  render();
 });
+// Esc で閉じたとき。cancel は伝わってこないので、捕捉の段階で受け取る
+app.addEventListener('cancel', e => { e.preventDefault(); closeModal(); }, true);
 document.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.target.closest && e.target.closest('input, select, textarea, summary')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || ui.modal) return;
+  if (e.target.closest && e.target.closest('input, select, textarea, summary, pre')) return;
+  const arrow = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (view === 'quiz' && session) {
     const k = e.key.toLowerCase();
     const map = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, a: 0, b: 1, c: 2, d: 3, e: 4 };
@@ -1109,18 +1278,20 @@ document.addEventListener('keydown', e => {
       const onOther = e.target.closest('button') && !e.target.closest('.opt');
       if (onOther) return;
       e.preventDefault();
-      if (session.mode === 'exam') { if (session.idx < session.ids.length - 1) go(1); }
-      else if (session.submitted[q.id]) next();
+      if (session.mode === 'exam' || session.submitted[q.id]) next();
       else submit();
       return;
     }
-    if (session.mode === 'exam') {
-      if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    const opt = step && e.target.closest('.opt');
+    if (opt) {
+      const to = document.getElementById('opt-' + (Number(opt.id.slice(4)) + step));
+      if (to) { e.preventDefault(); to.focus(); }
+      return;
     }
-  } else if (view === 'review' && session) {
-    if (e.key === 'ArrowRight') { e.preventDefault(); actions['review-next'](); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); actions['review-prev'](); }
+    if (arrow) { e.preventDefault(); goTo(session.idx + arrow); }
+  } else if (view === 'review' && session && arrow) {
+    e.preventDefault(); moveReview(arrow);
   }
 });
 

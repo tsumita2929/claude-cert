@@ -24,6 +24,8 @@ exam.json の項目:
               code は「分野の番号.連番」。これがあると、全問に skill が必要になり、模擬試験はスキルの配点で抽出する。
               試験ガイドがスキルごとの配点を示していないときは weight を書かない（分野の配点を、その分野のスキルに均等に割り振る）
   weightNote  （任意）配点の出どころの説明
+  ink         （任意）問題集の刷り色。["明るい画面の色", "暗い画面の色"]（#rrggbb）。試験の取り違えを防ぐため、試験ごとに変える。
+              採点の赤と正解の緑に近い色は避け、それぞれの紙の色（白、#191c20）の上で文字として読める濃さにする
   _artifact   （任意）問題集を公開している Artifact の URL。_ で始まる項目は覚え書きで、ページには埋め込まれない
 """
 import json
@@ -36,6 +38,7 @@ TEMPLATE = HERE / "app.html"
 PLACEHOLDER = "/*__QUESTIONS__*/[]"
 EXAM_PLACEHOLDER = "/*__EXAM__*/{}"
 TITLE_PLACEHOLDER = "__EXAM_TITLE__"
+INK_PLACEHOLDER = "/*__INK__*/"
 DOC_HEAD = (
     "<!doctype html>\n<html lang=\"ja\">\n<head>\n<meta charset=\"utf-8\">\n"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
@@ -66,6 +69,9 @@ def load_exam(exam_dir):
         raise SystemExit(f"{path}: 配点の合計が {total:g}% です（100% になるようにしてください）")
     if not set(exam["types"]) <= {"single", "multi"} or not exam["types"]:
         raise SystemExit(f"{path}: types は single / multi から選んでください")
+    ink = exam.get("ink")
+    if ink is not None and not (isinstance(ink, list) and len(ink) == 2 and all(re.match(r"^#[0-9a-fA-F]{6}$", str(c)) for c in ink)):
+        raise SystemExit(f"{path}: ink は [明るい画面の色, 暗い画面の色] の2つを #rrggbb で書いてください")
     ids = [s.get("id") for s in exam.get("scenarios", [])]
     if len(set(ids)) != len(ids):
         raise SystemExit(f"{path}: scenarios の id が重複しています")
@@ -244,12 +250,14 @@ def render(exam_dir, exam):
     questions = [q for f in files for q in load(f)]
     questions.sort(key=lambda q: (q["domain"], q["id"]))
     template = TEMPLATE.read_text(encoding="utf-8")
-    missing = [ph for ph in (PLACEHOLDER, EXAM_PLACEHOLDER, TITLE_PLACEHOLDER) if ph not in template]
+    missing = [ph for ph in (PLACEHOLDER, EXAM_PLACEHOLDER, TITLE_PLACEHOLDER, INK_PLACEHOLDER) if ph not in template]
     if missing:
         return [f"テンプレートに {ph} がありません" for ph in missing], questions, None
     dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    config = {k: v for k, v in exam.items() if not k.startswith("_")}
+    config = {k: v for k, v in exam.items() if not k.startswith("_") and k != "ink"}
+    ink = ":root { --ink-light: %s; --ink-dark: %s; }" % tuple(exam["ink"]) if exam.get("ink") else ""
     page = (template.replace(TITLE_PLACEHOLDER, f"{exam['code']} 問題集")
+            .replace(INK_PLACEHOLDER, ink)
             .replace(EXAM_PLACEHOLDER, dump(config))
             .replace(PLACEHOLDER, dump(questions)))
     return [], questions, page

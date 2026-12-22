@@ -2,6 +2,7 @@
   "code": "CCAO-F",
   "name": "Claude Certified Associate – Foundations",
   "storage": "ccaof2612",
+  "ink": ["#2b5fb0", "#8db4f2"],
   "questions": 70,
   "minutes": 120,
   "passScore": 720,

@@ -6,7 +6,7 @@ Anthropic の Claude 認定資格 5つ（CCAO-F、CCDV-F、CCDV-P、CCAR-F、CCA
 
 ```
 <試験>/                       CCAO-F、CCDV-F、CCDV-P、CCAR-F、CCAR-P（公式の試験コード）
-  exam.json                   試験の設定（名称、問題数、分野と配点、スキル。CCAR-F はスキルの代わりにシナリオ）
+  exam.json                   試験の設定（名称、問題数、分野と配点、スキル、問題集の刷り色。CCAR-F はスキルの代わりにシナリオ）
   reference/                  公式の試験ガイド（PDF とテキスト。手元にだけ置き、リポジトリには入れない）、出題範囲の調査メモ（blueprint.md）、教材の設計（outline.md）
   data/*.json  → index.html   問題集。`python3 <試験>/build.py` で検査してアプリを作る
   course/ch*.md               講座の本文（事実確認つき）。音声・スライド・動画の共通の素材

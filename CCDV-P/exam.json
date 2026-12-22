@@ -2,6 +2,7 @@
   "code": "CCDV-P",
   "name": "Claude Certified Developer – Professional",
   "storage": "ccdvp",
+  "ink": ["#5d6812", "#bfca68"],
   "questions": 70,
   "minutes": 120,
   "passScore": 720,

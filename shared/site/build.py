@@ -16,7 +16,9 @@ GitHub Actions（.github/workflows/pages.yml）が main への push のたびに
 """
 import html
 import importlib.util
+import json
 import pathlib
+import re
 import sys
 
 sys.dont_write_bytecode = True  # build.py を読み込むときに __pycache__ を作らない
@@ -25,20 +27,24 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 TEMPLATE = HERE / "home.html"
 ORDER = ["CCAO-F", "CCDV-F", "CCDV-P", "CCAR-F", "CCAR-P"]  # 一覧に並べる順。ここにない試験は、そのあとにコード順で並ぶ
-PLACEHOLDERS = ("__EXAMS__", "__EXAM_COUNT__", "__QUESTION_COUNT__", "__CODES__")
+# 入口のページは、役割を行、レベルを列にした表で試験を並べる。どちらも exam.json の正式名称から読み取る
+NAME_RE = re.compile(r"^Claude Certified (\w+) – (Foundations|Professional)$")
+ROLES = {  # 役割ごとの対象者。shared/program.md の「1. 資格の一覧」の「対象者（要旨）」による
+    "Associate": "Claude を日々の仕事で使う人",
+    "Developer": "Claude のアプリやエージェントを開発する人",
+    "Architect": "Claude を使うシステムを設計する人",
+}
+PLACEHOLDERS = ("__EXAMS__", "__EXAM_COUNT__", "__QUESTION_COUNT__", "__CODES__", "/*__BANK__*/{}")
 
-ITEM = """      <li><a class="opt" href="{code}/">
-        <span class="bubble" aria-hidden="true">{letter}</span>
-        <span class="opt-body">
-          <span class="opt-title"><b class="opt-code">{code}</b><span class="opt-name">{name}</span></span>
-          <span class="facts">
-            <span><span class="k">本番</span><b>{questions}</b> 問・<b>{minutes}</b> 分</span>
-            <span><span class="k">合格ライン</span><b>{pass_score}</b> / {scale_max}</span>
-            <span><span class="k">収録</span><b>{total}</b> 問</span>
-          </span>
-        </span>
-        <span class="opt-go" aria-hidden="true">開く →</span>
-      </a></li>"""
+ROW = """  <section class="track" aria-labelledby="role-{role}">
+    <div class="role"><h2 id="role-{role}">{role}</h2><p>{audience}</p></div>
+{items}
+  </section>"""
+ITEM = """    <a class="exam is-{level}" href="{code}/" data-code="{code}"{style}>
+      <span class="exam-head"><b class="exam-code">{code}</b><span class="exam-name">{name}</span></span>
+      <span class="exam-bank" aria-hidden="true">{bank}</span>
+      <span class="exam-facts"><span>本番 {questions}問・{minutes}分　収録 {total}問</span><span class="exam-state"></span></span>
+    </a>"""
 
 
 def load_quiz_build():
@@ -56,24 +62,30 @@ def exam_dirs():
 
 
 def home_page(exams):
-    """入口のページを作る。exams は [(exam.json の中身, 収録している問題の数)]。"""
+    """入口のページを作る。exams は [(exam.json の中身, 収録している問題の一覧)]。"""
     template = TEMPLATE.read_text(encoding="utf-8")
     missing = [ph for ph in PLACEHOLDERS if ph not in template]
     if missing:
         raise SystemExit(f"{TEMPLATE}: {missing} がありません")
     esc = lambda v: html.escape(str(v), quote=True)
-    items = "\n".join(
-        ITEM.format(
-            letter=chr(ord("A") + i), code=esc(exam["code"]), name=esc(exam["name"]),
-            questions=esc(exam["questions"]), minutes=esc(exam["minutes"]),
-            pass_score=esc(exam["passScore"]), scale_max=esc(exam["scaleMax"]), total=total,
-        )
-        for i, (exam, total) in enumerate(exams)
-    )
-    return (template.replace("__EXAMS__", items)
+    rows = {}
+    for exam, questions in exams:
+        m = NAME_RE.match(exam["name"])
+        if not m or m.group(1) not in ROLES:
+            raise SystemExit(f"{exam['code']}/exam.json: name（{exam['name']}）から役割とレベルを読み取れません。shared/site/build.py の NAME_RE と ROLES を直してください")
+        style = ' style="--ink-light:%s;--ink-dark:%s"' % tuple(exam["ink"]) if exam.get("ink") else ""
+        rows.setdefault(m.group(1), []).append(ITEM.format(
+            level=m.group(2).lower(), code=esc(exam["code"]), name=esc(exam["name"]), style=style, bank="<i></i>" * len(questions),
+            questions=esc(exam["questions"]), minutes=esc(exam["minutes"]), total=len(questions),
+        ))
+    sections = "\n".join(ROW.format(role=role, audience=esc(ROLES[role]), items="\n".join(items)) for role, items in rows.items())
+    # 学習記録と照らし合わせるための、保存キーと問題の id。並びは楕円の並びと同じ
+    bank = {exam["code"]: {"storage": exam["storage"], "ids": [q["id"] for q in questions]} for exam, questions in exams}
+    return (template.replace("__EXAMS__", sections)
             .replace("__EXAM_COUNT__", str(len(exams)))
-            .replace("__QUESTION_COUNT__", str(sum(total for _, total in exams)))
-            .replace("__CODES__", esc("、".join(exam["code"] for exam, _ in exams))))
+            .replace("__QUESTION_COUNT__", str(sum(len(questions) for _, questions in exams)))
+            .replace("__CODES__", esc("、".join(exam["code"] for exam, _ in exams)))
+            .replace("/*__BANK__*/{}", json.dumps(bank, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")))
 
 
 def main(argv):
@@ -103,6 +115,9 @@ def main(argv):
             print(f"NG: {d.name}/exam.json の code が {exam['code']} です（フォルダ名と同じにしてください。公開先の URL になります）")
             failed += 1
             continue
+        # 問題集のホームに「試験の一覧」へのリンクを出す。入口のページがあるのはこのサイトだけなので、
+        # リポジトリの index.html と Artifact には入れない
+        exam["siteHome"] = "../"
         errors, questions, page = build.render(d, exam)
         if errors:
             print("\n".join(errors))
@@ -110,7 +125,7 @@ def main(argv):
             failed += 1
             continue
         pages.append((d.name, build.wrap(page)))
-        exams.append((exam, len(questions)))
+        exams.append((exam, questions))
     if failed:
         print("サイトは書き出していません")
         return 1
@@ -122,8 +137,8 @@ def main(argv):
         (out / code).mkdir(exist_ok=True)
         (out / code / "index.html").write_text(page, encoding="utf-8")
     print(f"{out} にサイトを書き出しました")
-    for exam, total in exams:
-        print(f"  {exam['code']}/index.html（{total} 問）")
+    for exam, questions in exams:
+        print(f"  {exam['code']}/index.html（{len(questions)} 問）")
     print("  index.html（入口のページ）")
     return 0
 
